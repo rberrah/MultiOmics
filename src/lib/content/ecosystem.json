@@ -33,5 +33,26 @@
     "fr": "Omics2PK",
     "en": "Omics2PK",
     "localized": true
+  },
+  {
+    "key": "pgx",
+    "url": "https://rberrah.github.io/pgx/",
+    "fr": "PGx Explain",
+    "en": "PGx Explain",
+    "localized": true
+  },
+  {
+    "key": "aih",
+    "url": "https://rberrah.github.io/aih/",
+    "fr": "AIH Explain",
+    "en": "AIH Explain",
+    "localized": true
+  },
+  {
+    "key": "bm",
+    "url": "https://rberrah.github.io/biomarkers/",
+    "fr": "Bm Explain",
+    "en": "Bm Explain",
+    "localized": true
   }
 ]

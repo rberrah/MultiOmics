@@ -5,15 +5,20 @@ test('PMx identical editorial dropdown shell with mO monogram', async ({page}) =
   const header=page.getByTestId('site-header');
   await expect(header.locator('.mark')).toHaveText('mO');
   await expect(header.getByTestId('logo-link')).toHaveAttribute('href',/\/multiomics\/$/);
-  for(const id of ['learn','analyze','disciplines','resources']){
+  for(const id of ['learn','explore','analyze','disciplines','resources']){
     const details=header.getByTestId('goal-'+id);
     await expect(details).toBeVisible();
     await expect(details.locator('summary')).toHaveCount(1);
     await expect(details).not.toHaveAttribute('open','');
   }
   await header.getByTestId('goal-learn').locator('summary').click();
-  await expect(header.getByTestId('nav-demo')).toBeVisible();
-  await expect(header.getByTestId('nav-learn')).toBeVisible();
+  const learn=header.getByTestId('goal-learn');
+  await expect(learn.locator('.goal-links a')).toHaveCount(3);
+  for(const id of ['game','learn','practice']) await expect(learn.getByTestId('nav-'+id)).toBeVisible();
+  await expect(learn.getByTestId('nav-demo')).toHaveCount(0);
+  await header.getByTestId('goal-explore').locator('summary').click();
+  await expect(header.getByTestId('goal-explore').locator('.goal-links a')).toHaveCount(1);
+  await expect(header.getByTestId('goal-explore').getByTestId('nav-demo')).toBeVisible();
   await expect(header.getByTestId('nav-demo')).toHaveAttribute('href',/\/multiomics\/demo\/$/);
   await header.getByTestId('goal-analyze').locator('summary').click();
   await expect(header.getByTestId('nav-tool')).toBeVisible();
@@ -32,12 +37,12 @@ test('PMx identical editorial dropdown shell with mO monogram', async ({page}) =
   expect(css.height).toBeGreaterThan(50);
 });
 
-test('Ecosystem dropdown connects PMx Explain, MultiOmics and Omics2PK', async ({page}) => {
+test('Ecosystem dropdown connects all seven published platforms in canonical order', async ({page}) => {
   await page.goto('/multiomics/?lang=en');
   const group=page.getByTestId('goal-disciplines');
   await expect(group.locator('summary')).toContainText(/Ecosystem|Écosystème/);
   await group.locator('summary').click();
-  const urls=['https://rberrah.github.io/ecosystem/?lang=en','https://rberrah.github.io/pharmacometrie/?lang=en','https://rberrah.github.io/multiomics/?lang=en','https://rberrah.github.io/stats/','https://rberrah.github.io/Omics2PK/?lang=en'];
+  const urls=['https://rberrah.github.io/ecosystem/?lang=en','https://rberrah.github.io/pharmacometrie/?lang=en','https://rberrah.github.io/multiomics/?lang=en','https://rberrah.github.io/stats/','https://rberrah.github.io/Omics2PK/?lang=en','https://rberrah.github.io/pgx/?lang=en','https://rberrah.github.io/aih/?lang=en','https://rberrah.github.io/biomarkers/?lang=en'];
   expect(await group.locator('.goal-links a').evaluateAll(nodes=>nodes.map(a=>a.getAttribute('href')))).toEqual(urls);
   await page.goto('/multiomics/ecosystem/?lang=fr');
   expect(await page.getByTestId('ecosystem-links').locator('a').evaluateAll(nodes=>nodes.map(a=>a.getAttribute('href')))).toEqual(urls.map(url=>url.replace('lang=en','lang=fr')));

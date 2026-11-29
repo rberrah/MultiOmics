@@ -3,7 +3,7 @@ import {test, expect} from '@playwright/test';
 test('independent omics practice, worked answers and in-place FR/EN', async ({page}) => {
   await page.goto('/multiomics/practice/?lang=en');
   await expect(page.getByRole('heading',{name:'Practice',exact:true})).toBeVisible();
-  const answers=page.locator('main details');
+  const answers=page.locator('.exercise > details');
   await expect(answers).toHaveCount(3);
   await answers.first().locator('summary').click();
   await expect(answers.first()).toContainText('Four, not eight.');

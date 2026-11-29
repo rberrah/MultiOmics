@@ -1,13 +1,13 @@
 import {test, expect} from '@playwright/test';
 
-test('Mo Game keeps progress and answer feedback during language changes', async ({page}) => {
-  await page.goto('/multiomics/game/?lang=en');
-  await expect(page.getByRole('heading',{name:'Mo Game',exact:true})).toBeVisible();
+test('Guided exercises keeps progress and answer feedback during language changes', async ({page}) => {
+  await page.goto('/multiomics/practice/?lang=en');
+  await expect(page.getByRole('heading',{name:'Practice',exact:true})).toBeVisible();
   await expect(page.getByTestId('mo-game-study')).toContainText('17,199');
   await page.getByRole('button',{name:'Donor-paired comparison'}).click();
-  await expect(page.getByRole('status')).toContainText('Correct.');
+  await expect(page.locator('.mission').getByRole('status')).toContainText('Correct.');
   await page.getByTestId('language-toggle').getByRole('button',{name:'FR',exact:true}).click();
-  await expect(page.getByRole('status')).toContainText('Correct.');
+  await expect(page.locator('.mission').getByRole('status')).toContainText('Correct.');
   await expect(page.getByRole('button',{name:'Comparaison appariée par donneur'})).toHaveAttribute('aria-pressed','true');
   await page.getByRole('button',{name:'Continuer',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Airway · Étape 2 / 4'})).toBeVisible();
@@ -15,21 +15,21 @@ test('Mo Game keeps progress and answer feedback during language changes', async
   await expect(page.getByTestId('mo-game-study')).toContainText('40 souris');
   await page.getByRole('button',{name:/Airway/}).click();
   await expect(page.getByRole('heading',{name:'Airway · Étape 2 / 4'})).toBeVisible();
-  await page.getByRole('link',{name:'Retour à MultiOmics'}).click();
+  await page.getByRole('link',{name:'Retour à Omics Explain'}).click();
   await expect(page.getByTestId('mo-game-cta')).toBeVisible();
 });
 
-test('Mo Game mobile layout and incomplete answer guard', async ({page}) => {
+test('Guided exercises mobile layout and incomplete answer guard', async ({page}) => {
   await page.setViewportSize({width:320,height:720});
-  await page.goto('/multiomics/game/?lang=en');
+  await page.goto('/multiomics/practice/?lang=en');
   await page.getByRole('button',{name:'Independent groups'}).click();
   await expect(page.getByRole('button',{name:'Continue',exact:true})).toBeDisabled();
-  await expect(page.getByRole('status')).toContainText('Try again.');
+  await expect(page.locator('.mission').getByRole('status')).toContainText('Try again.');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(2);
 });
 
 test('real-data illustrations, thresholds and split selection', async ({page})=>{
-  await page.goto('/multiomics/game/?lang=en');
+  await page.goto('/multiomics/practice/?lang=en');
   const airway=page.getByTestId('public-study-airway');
   await expect(airway).toBeVisible();
   await expect(page.getByTestId('public-discovery-count')).toContainText('4,100');
@@ -48,7 +48,7 @@ test('real-data illustrations, thresholds and split selection', async ({page})=>
 });
 
 test('interpretation mission uses real results and a separate interactive batch simulation',async({page})=>{
-  await page.goto('/multiomics/game/?lang=en');
+  await page.goto('/multiomics/practice/?lang=en');
   await page.getByRole('button',{name:/^Interpretation/}).click();
   await expect(page.getByTestId('mission-brief')).toContainText('Read a threshold');
   await page.getByTestId('public-q-threshold').selectOption({label:'0.01'});
@@ -81,4 +81,56 @@ test('interpretation mission uses real results and a separate interactive batch 
   await expect(page.getByRole('heading',{name:'Interprétation · Parcours terminé'})).toBeVisible();
   await page.getByRole('button',{name:'Recommencer ce parcours'}).click();
   await expect(page.getByRole('heading',{name:'Interprétation · Étape 1 / 5'})).toBeVisible();
+});
+
+test('Airway case carries thresholds and blocks invalid QC/model',async({page})=>{
+  await page.goto('/multiomics/game/?lang=en');
+  const next=page.getByTestId('airway-next');
+  await next.click();
+  await expect(next).toBeDisabled();
+  await page.getByTestId('airway-repair').click();
+  await next.click();
+  await page.getByTestId('airway-unpaired').click();
+  await expect(next).toBeDisabled();
+  await page.getByTestId('airway-paired').click();
+  await next.click();
+  await page.getByTestId('volcano-q').selectOption({label:'0.01'});
+  await page.getByTestId('volcano-effect').selectOption({label:'1'});
+  await expect(page.getByTestId('volcano-selected')).toHaveText('884');
+  await next.click();
+  await expect(page.getByTestId('airway-stage')).toHaveText('Sensitivity and limitations');
+  await next.click();
+  await expect(page.getByTestId('airway-report-count')).toHaveText('884');
+  await page.reload();
+  await expect(page.getByTestId('airway-report-count')).toHaveText('884');
+  await page.getByTestId('language-toggle').getByRole('button',{name:'FR',exact:true}).click();
+  await expect(page.getByTestId('airway-report-count')).toHaveText('884');
+  await page.getByRole('button',{name:'Recommencer',exact:true}).click();
+  await expect(page.getByTestId('airway-stage')).toHaveText('Question et plan');
+});
+test('Airway interpretation is independently accessible and mobile',async({page})=>{
+  await page.setViewportSize({width:320,height:720});
+  await page.goto('/multiomics/game/?lang=en');
+  await page.getByRole('button',{name:'Interpret results',exact:true}).click();
+  await expect(page.getByTestId('airway-stage')).toHaveText('Analysis and results');
+  await page.getByTestId('volcano-effect').selectOption({label:'2'});
+  await page.getByTestId('airway-next').click();
+  await page.getByTestId('airway-next').click();
+  await expect(page.getByTestId('airway-report-count')).toHaveText('258');
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(2);
+});
+
+test('Nutrimouse connects measured pairs, frozen fit and held-out report',async({page})=>{
+ await page.goto('/multiomics/game/?lang=en');
+ await page.getByRole('button',{name:'Full Nutrimouse study'}).click();
+ const next=page.getByTestId('nutri-next');
+ await next.click();await expect(next).toBeDisabled();
+ await page.locator('[data-testid="nutrimouse-case"] input[type="checkbox"]').check();
+ await next.click();await page.getByTestId('nutri-leak').click();await expect(next).toBeDisabled();
+ await page.getByTestId('nutri-split').click();await next.click();await expect(page.getByTestId('nutri-stage')).toHaveText('Fit on training');
+ await next.click();await expect(page.getByTestId('nutri-baseline')).toHaveText('0.497');await expect(page.getByTestId('nutri-model')).toHaveText('0.56');await expect(page.getByTestId('nutri-rmse-baseline')).toHaveText('0.907');await expect(page.getByTestId('nutri-rmse-model')).toHaveText('0.785');
+ await next.click();await expect(page.getByTestId('nutri-delta')).toHaveText('0.063');
+ await page.getByTestId('language-toggle').getByRole('button',{name:'FR',exact:true}).click();
+ await expect(page.getByTestId('nutri-stage')).toHaveText('Rapport scientifique');
+ await page.reload();await page.getByRole('button',{name:'Étude Nutrimouse complète'}).click();await expect(page.getByTestId('nutri-stage')).toHaveText('Rapport scientifique');
 });

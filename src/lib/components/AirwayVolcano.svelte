@@ -2,7 +2,8 @@
   import {language} from '#lib/stores/language.js';
   import data from '#lib/multiomics/public-game-evidence/airway-volcano.json';
   $: t=$language==='en'?(/** @type {string} */ fr,/** @type {string} */ en)=>en:(/** @type {string} */ fr,/** @type {string} */ en)=>fr;
-  let qIndex=1, effectIndex=0;
+  export let qIndex=1;
+  export let effectIndex=0;
   $: threshold=data.q[qIndex];
   $: effect=data.fx[effectIndex];
   $: count=data.counts[qIndex][effectIndex];

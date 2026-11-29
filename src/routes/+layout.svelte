@@ -3,7 +3,7 @@
   import '@fontsource-variable/inter/index.css';
   import '@fontsource-variable/source-serif-4/index.css';
   import '@fontsource-variable/jetbrains-mono/index.css';
-  import { BookOpen, ChartNoAxesCombined, Library, ChevronDown } from '@lucide/svelte';
+  import { BookOpen, Blocks, ChartNoAxesCombined, Library, ChevronDown } from '@lucide/svelte';
   import { resolve } from '$app/paths';
   import { page } from '$app/state';
   import { afterNavigate } from '$app/navigation';
@@ -36,9 +36,9 @@
   let links = $derived([
     { key:'overview',href:'/multiomics/',label:t('Accueil','Home'),external:false },
     { key:'game',href:'/multiomics/game/',label:'Mo Game',external:false },
-    { key:'practice',href:'/multiomics/practice/',label:t('Exercices','Practice'),external:false },
-    { key:'demo',href:'/multiomics/demo/',label:t('Illustrations','Explore'),external:false },
-    { key:'learn',href:'/multiomics/learn/',label:t('Méthodologie générale','General methodology'),external:false },
+    { key:'practice',href:'/multiomics/practice/',label:t('Exercices','Exercises'),external:false },
+    { key:'demo',href:'/multiomics/demo/',label:t('Illustrations','Illustrations'),external:false },
+    { key:'learn',href:'/multiomics/learn/',label:t('Cours','Courses'),external:false },
     { key:'tool',href:'/multiomics/tool/',label:t('Outil','Tool'),external:false },
     ...ecosystem.map(item=>({key:item.key==='overview'?'disciplines':item.key,href:item.url+(item.localized?'?lang='+$language:''),label:t(item.fr,item.en),external:true})),
     { key:'resources',href:'/multiomics/resources/',label:t('Documentation','Documentation'),external:false },
@@ -48,9 +48,10 @@
     { key:'main-site',href:mainSite,label:'Racym Berrah ↗',external:true }
   ]);
   let groups = $derived([
-    {key:'learn',label:t('Apprendre','Learn'),icon:BookOpen,keys:['game','learn','practice','demo']},
+    {key:'learn',label:t('Apprendre','Learn'),icon:BookOpen,keys:['game','learn','practice']},
+    {key:'explore',label:t('Explorer','Explore'),icon:Blocks,keys:['demo']},
     {key:'analyze',label:t('Analyser','Analyze'),icon:ChartNoAxesCombined,keys:['tool']},
-    {key:'disciplines',label:t('Écosystème','Ecosystem'),icon:Library,keys:['disciplines','pmx','omics','stats','omics2pk']},
+    {key:'disciplines',label:t('Écosystème','Ecosystem'),icon:Library,keys:ecosystem.map(item=>item.key==='overview'?'disciplines':item.key)},
     {key:'resources',label:t('Ressources','Resources'),icon:Library,keys:['resources','glossary','references','source','main-site']}
   ]);
   // SvelteKit 3 only types concrete route IDs; menu hrefs are dynamic.
@@ -216,7 +217,7 @@
   .word em { font-style: normal; color: var(--accent-pk); }
   nav#site-nav { display: flex; gap: var(--space-1); align-items: center; }
   .goal { position: relative; margin: 0; }
-  .goal summary { list-style: none; display: flex; align-items: center; gap: 7px; padding: 10px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text-secondary); white-space: nowrap; }
+  .goal summary { min-height:44px; list-style: none; display: flex; align-items: center; gap: 7px; padding: 10px; font-size: 13px; font-weight: 600; cursor: pointer; color: var(--text-secondary); white-space: nowrap; }
   .goal summary::-webkit-details-marker { display: none; }
   .goal summary.active { color: var(--accent-pk); }
   .goal[open] summary, .goal summary:hover { background: var(--bg-secondary); color: var(--text-primary); }
@@ -226,7 +227,7 @@
   .tools { display: flex; align-items: center; gap: var(--space-2); margin-left: var(--space-2); }
   nav#site-nav :global(.language-toggle) { margin-left: 0; }
   nav#site-nav a {
-    text-decoration: none; color: var(--text-secondary);
+    display:flex;align-items:center;min-height:44px;text-decoration: none; color: var(--text-secondary);
     padding: var(--space-2) var(--space-3); border-radius: 6px; font-weight: 600;
     font-size: var(--text-sm); transition: background-color .2s ease, color .2s ease;
   }
