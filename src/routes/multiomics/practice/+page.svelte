@@ -1,4 +1,5 @@
 <script>
+  import TransversalInterpretation from '#lib/components/shared/TransversalInterpretation.svelte';
   import GuidedOmicsQuestions from '#lib/components/GuidedOmicsQuestions.svelte';
   import { resolve } from '$app/paths';
   import { language } from '#lib/stores/language.js';
@@ -22,6 +23,7 @@
   </section>
 {/each}
 <GuidedOmicsQuestions/>
+<TransversalInterpretation lang={$language} />
 <p><a href={resolve('multiomics/learn/')}>{t('Revoir le cours','Review the course')}</a> · <a href={resolve('multiomics/game/')}>{t('Jouer à Mo Game','Play Mo Game')}</a> · <a href={resolve('multiomics/tool/')}>{t('Ouvrir l’outil','Open the tool')}</a></p>
 <style>
   .exercise{border-top:1px solid var(--border-strong);padding:1.5rem 0;max-width:800px}

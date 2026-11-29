@@ -203,11 +203,13 @@ test('Guided demo is a PMx-style worked example driven by the exact Tool output'
 });
 
 for(const lang of ['fr','en'])test('Shared learning decisions and mirror navigation '+lang,async({page})=>{
- await page.setViewportSize({width:1440,height:900});await page.goto('/multiomics/learn/?lang='+lang);
+ await page.setViewportSize({width:1440,height:900});await page.goto('/multiomics/practice/?lang='+lang+'#transversal');
  const learn=page.getByTestId('goal-learn');await learn.locator('summary').click();
  expect(await learn.locator('.goal-links a').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-testid')))).toEqual(['nav-game','nav-learn','nav-practice']);
  await page.getByTestId('goal-explore').locator('summary').click();await expect(page.getByTestId('nav-demo')).toBeVisible();
  await page.getByTestId('goal-disciplines').locator('summary').click();await expect(page.getByTestId('nav-pgx')).toHaveAttribute('href','https://rberrah.github.io/pgx/?lang='+lang);
+ await expect(page.getByTestId('nav-aih')).toHaveAttribute('href','https://rberrah.github.io/aih/?lang='+lang);
+ await expect(page.getByTestId('nav-bm')).toHaveAttribute('href','https://rberrah.github.io/biomarkers/?lang='+lang);
  await page.keyboard.press('Escape');
  const block=page.getByTestId('transversal-interpretation');await expect(block).toBeVisible();
  for(const [id,index] of [['unit',1],['confounding',2],['validation',0]])await page.getByTestId('transversal-'+id).locator('input').nth(Number(index)).check();

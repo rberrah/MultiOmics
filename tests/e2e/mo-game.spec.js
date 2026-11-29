@@ -5,9 +5,9 @@ test('Guided exercises keeps progress and answer feedback during language change
   await expect(page.getByRole('heading',{name:'Practice',exact:true})).toBeVisible();
   await expect(page.getByTestId('mo-game-study')).toContainText('17,199');
   await page.getByRole('button',{name:'Donor-paired comparison'}).click();
-  await expect(page.getByRole('status')).toContainText('Correct.');
+  await expect(page.locator('.mission').getByRole('status')).toContainText('Correct.');
   await page.getByTestId('language-toggle').getByRole('button',{name:'FR',exact:true}).click();
-  await expect(page.getByRole('status')).toContainText('Correct.');
+  await expect(page.locator('.mission').getByRole('status')).toContainText('Correct.');
   await expect(page.getByRole('button',{name:'Comparaison appariée par donneur'})).toHaveAttribute('aria-pressed','true');
   await page.getByRole('button',{name:'Continuer',exact:true}).click();
   await expect(page.getByRole('heading',{name:'Airway · Étape 2 / 4'})).toBeVisible();
@@ -24,7 +24,7 @@ test('Guided exercises mobile layout and incomplete answer guard', async ({page}
   await page.goto('/multiomics/practice/?lang=en');
   await page.getByRole('button',{name:'Independent groups'}).click();
   await expect(page.getByRole('button',{name:'Continue',exact:true})).toBeDisabled();
-  await expect(page.getByRole('status')).toContainText('Try again.');
+  await expect(page.locator('.mission').getByRole('status')).toContainText('Try again.');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(2);
 });
 

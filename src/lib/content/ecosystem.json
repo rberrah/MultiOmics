@@ -40,5 +40,19 @@
     "fr": "PGx Explain",
     "en": "PGx Explain",
     "localized": true
+  },
+  {
+    "key": "aih",
+    "url": "https://rberrah.github.io/aih/",
+    "fr": "AIH Explain",
+    "en": "AIH Explain",
+    "localized": true
+  },
+  {
+    "key": "bm",
+    "url": "https://rberrah.github.io/biomarkers/",
+    "fr": "Bm Explain",
+    "en": "Bm Explain",
+    "localized": true
   }
 ]

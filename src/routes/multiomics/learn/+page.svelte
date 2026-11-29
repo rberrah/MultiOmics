@@ -1,5 +1,4 @@
 <script>
-  import TransversalInterpretation from '#lib/components/shared/TransversalInterpretation.svelte';
   import { resolve } from '$app/paths';
   import { language } from '#lib/stores/language.js';
   /** @param {string} fr @param {string} en */
@@ -91,7 +90,7 @@
     <p>{t('Le rapport HTML est généré sur votre ordinateur. Attention : les fichiers peuvent contenir des données confidentielles.', 'The HTML report is generated locally. Files may contain confidential information.')}</p>
   </section>
 
-  <TransversalInterpretation lang={$language} />
+  <section id="transversal"><h2>{t('Exercice transversal','Cross-disciplinary exercise')}</h2><p>{t('Appliquez ces principes à trois décisions indépendantes dans les Exercices.','Apply these principles to three independent decisions in Practice.')}</p><a class="primary" href={resolve('multiomics/practice/')+'?lang='+$language+'#transversal'}>{t('Ouvrir l’exercice transversal','Open the cross-disciplinary exercise')}</a></section>
 
   <section>
     <h2>{t('5. Et vers la PK/PD ?','5. Linking omics to PK/PD')}</h2>
