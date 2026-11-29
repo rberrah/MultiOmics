@@ -119,3 +119,18 @@ test('Airway interpretation is independently accessible and mobile',async({page}
   await expect(page.getByTestId('airway-report-count')).toHaveText('258');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(2);
 });
+
+test('Nutrimouse connects measured pairs, frozen fit and held-out report',async({page})=>{
+ await page.goto('/multiomics/game/?lang=en');
+ await page.getByRole('button',{name:'Full Nutrimouse study'}).click();
+ const next=page.getByTestId('nutri-next');
+ await next.click();await expect(next).toBeDisabled();
+ await page.locator('[data-testid="nutrimouse-case"] input[type="checkbox"]').check();
+ await next.click();await page.getByTestId('nutri-leak').click();await expect(next).toBeDisabled();
+ await page.getByTestId('nutri-split').click();await next.click();await expect(page.getByTestId('nutri-stage')).toHaveText('Fit on training');
+ await next.click();await expect(page.getByTestId('nutri-baseline')).toHaveText('0.671');await expect(page.getByTestId('nutri-model')).toHaveText('0.56');
+ await next.click();await expect(page.getByTestId('nutri-delta')).toHaveText('-0.111');
+ await page.getByTestId('language-toggle').getByRole('button',{name:'FR',exact:true}).click();
+ await expect(page.getByTestId('nutri-stage')).toHaveText('Rapport scientifique');
+ await page.reload();await page.getByRole('button',{name:'Étude Nutrimouse complète'}).click();await expect(page.getByTestId('nutri-stage')).toHaveText('Rapport scientifique');
+});
