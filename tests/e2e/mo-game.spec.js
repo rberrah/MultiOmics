@@ -128,8 +128,8 @@ test('Nutrimouse connects measured pairs, frozen fit and held-out report',async(
  await page.locator('[data-testid="nutrimouse-case"] input[type="checkbox"]').check();
  await next.click();await page.getByTestId('nutri-leak').click();await expect(next).toBeDisabled();
  await page.getByTestId('nutri-split').click();await next.click();await expect(page.getByTestId('nutri-stage')).toHaveText('Fit on training');
- await next.click();await expect(page.getByTestId('nutri-baseline')).toHaveText('0.671');await expect(page.getByTestId('nutri-model')).toHaveText('0.56');
- await next.click();await expect(page.getByTestId('nutri-delta')).toHaveText('-0.111');
+ await next.click();await expect(page.getByTestId('nutri-baseline')).toHaveText('0.497');await expect(page.getByTestId('nutri-model')).toHaveText('0.56');await expect(page.getByTestId('nutri-rmse-baseline')).toHaveText('0.907');await expect(page.getByTestId('nutri-rmse-model')).toHaveText('0.785');
+ await next.click();await expect(page.getByTestId('nutri-delta')).toHaveText('0.063');
  await page.getByTestId('language-toggle').getByRole('button',{name:'FR',exact:true}).click();
  await expect(page.getByTestId('nutri-stage')).toHaveText('Rapport scientifique');
  await page.reload();await page.getByRole('button',{name:'Étude Nutrimouse complète'}).click();await expect(page.getByTestId('nutri-stage')).toHaveText('Rapport scientifique');

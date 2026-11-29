@@ -7,15 +7,22 @@ export function fitNutrimouse(points,testIds){
   if(held.size!==10||testIds.length!==10||testIds.some(id=>!points.some(p=>p[0]===id)))throw new Error('Invalid fixed split');
   const train=points.filter(p=>!held.has(p[0])),test=points.filter(p=>held.has(p[0]));
   const mx=mean(train.map(p=>p[1])),my=mean(train.map(p=>p[2]));
+  const sorted=train.map(p=>p[2]).sort((a,b)=>a-b),median=(sorted[14]+sorted[15])/2;
   const sxx=train.reduce((s,p)=>s+(p[1]-mx)**2,0),sxy=train.reduce((s,p)=>s+(p[1]-mx)*(p[2]-my),0);
   if(!(sxx>0))throw new Error('Zero training variance');
   const slope=sxy/sxx,intercept=my-slope*mx,sd=Math.sqrt(sxx/(train.length-1));
-  const predict=(/** @type {number[][]} */ rows)=>rows.map(([id,x,y])=>({id,x,y,z:(x-mx)/sd,baseline:my,pred:intercept+slope*x}));
+  const predict=(/** @type {number[][]} */ rows)=>rows.map(([id,x,y])=>({id,x,y,z:(x-mx)/sd,baseline:my,median,pred:intercept+slope*x}));
   /** @param {ReturnType<typeof predict>} rows */
   const metrics=rows=>({baseline:mean(rows.map(p=>Math.abs(p.y-p.baseline))),model:mean(rows.map(p=>Math.abs(p.y-p.pred)))});
   const tr=predict(train),te=predict(test),a=metrics(tr),b=metrics(te);
+  /** @param {ReturnType<typeof predict>} rows */
+  const absolute=rows=>({baseline:mean(rows.map(p=>Math.abs(p.y-p.median))),model:mean(rows.map(p=>Math.abs(p.y-p.pred)))});
+  /** @param {ReturnType<typeof predict>} rows */
+  const squared=rows=>({baseline:Math.sqrt(mean(rows.map(p=>(p.y-p.baseline)**2))),model:Math.sqrt(mean(rows.map(p=>(p.y-p.pred)**2)))});
+  const primaryTrain=absolute(tr),primaryTest=absolute(te),rmseTrain=squared(tr),rmseTest=squared(te);
+  const primaryOmit=te.map((_,i)=>{const m=absolute(te.filter((_,j)=>i!==j));return m.model-m.baseline});
   const omit=te.map((p,i)=>{const m=metrics(te.filter((_,j)=>i!==j));return m.model-m.baseline});
-  return {mx,my,sd,slope,intercept,train:tr,test:te,trainMAE:a,testMAE:b,delta:b.model-b.baseline,omitRange:[Math.min(...omit),Math.max(...omit)]};
+  return {mx,my,median,primaryTrain,primaryTest,rmseTrain,rmseTest,primaryDelta:primaryTest.model-primaryTest.baseline,primaryOmitRange:[Math.min(...primaryOmit),Math.max(...primaryOmit)],sd,slope,intercept,train:tr,test:te,trainMAE:a,testMAE:b,delta:b.model-b.baseline,omitRange:[Math.min(...omit),Math.max(...omit)]};
 }
 /** @param {unknown} raw */
 export function restoreNutri(raw){
