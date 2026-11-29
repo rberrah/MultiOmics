@@ -33,5 +33,12 @@
     "fr": "Omics2PK",
     "en": "Omics2PK",
     "localized": true
+  },
+  {
+    "key": "pgx",
+    "url": "https://rberrah.github.io/pgx/",
+    "fr": "PGx Explain",
+    "en": "PGx Explain",
+    "localized": true
   }
 ]

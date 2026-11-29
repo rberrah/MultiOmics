@@ -1,4 +1,5 @@
 <script>
+  import TransversalInterpretation from '#lib/components/shared/TransversalInterpretation.svelte';
   import { resolve } from '$app/paths';
   import { language } from '#lib/stores/language.js';
   /** @param {string} fr @param {string} en */
@@ -90,6 +91,8 @@
     <p>{t('Le rapport HTML est généré sur votre ordinateur. Attention : les fichiers peuvent contenir des données confidentielles.', 'The HTML report is generated locally. Files may contain confidential information.')}</p>
   </section>
 
+  <TransversalInterpretation lang={$language} />
+
   <section>
     <h2>{t('5. Et vers la PK/PD ?','5. Linking omics to PK/PD')}</h2>
     <p>{t('Le premier travail consiste à associer avec certitude les sujets, prélèvements, tissus et temps aux données d’exposition, puis à tester sans fuite de données les nouvelles covariables PK/PD. Cette extension n’est pas encore validée.', 'First reliably join patients, specimens, tissues and collection times to drug exposure data, then evaluate new PK/PD covariates without data leakage. That integration is not yet validated.')}</p>
@@ -98,13 +101,13 @@
 
 <style>
   .learn{max-width:1060px;margin:auto;padding:2rem 1rem 4rem;line-height:1.6}
-  .intro,.lesson,.grid article{border:1px solid var(--border-subtle,#d1d9e5);border-radius:.75rem;background:var(--bg-secondary,#f7f9fc);padding:1rem}
+  .intro,.lesson,.grid article{border:1px solid var(--border-subtle,#d1d9e5);border-radius:5px;background:var(--bg-tertiary);padding:1rem}
   .intro{padding:1.5rem}.eyebrow{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.85rem}
   h1{font-size:clamp(1.8rem,4vw,2.5rem);line-height:1.2}h2{font-size:1.45rem;margin-bottom:.8rem}h3{font-size:1.05rem}
   section{margin-top:2.5rem}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:1rem}
   .lesson{margin:.55rem 0}.lesson summary{cursor:pointer;font-weight:700}
-  .primary{display:inline-block;background:#234f9e;color:white;border-radius:.5rem;padding:.7rem 1rem;text-decoration:none}
-  .primary:focus-visible,.lesson summary:focus-visible{outline:3px solid #2563eb;outline-offset:3px}
-  .caution{border-left:4px solid #bb740c;padding:1rem;background:var(--bg-secondary,#f8fafc)}
-  pre{overflow-x:auto;background:#16243a;color:white;border-radius:.5rem;padding:1rem}
+  .primary{display:inline-block;background:var(--text-primary);color:var(--bg-primary);border-radius:5px;min-height:44px;padding:.7rem 1rem;text-decoration:none}
+  .primary:focus-visible,.lesson summary:focus-visible{outline:3px solid var(--accent-pk);outline-offset:3px}
+  .caution{border-left:4px solid var(--accent-pk);padding:1rem;background:var(--bg-secondary,#f8fafc)}
+  pre{background:var(--bg-secondary);color:var(--text-primary);border-radius:5px;padding:1rem;white-space:pre-wrap;overflow-wrap:anywhere}pre code{background:transparent;color:inherit;padding:0}
 </style>

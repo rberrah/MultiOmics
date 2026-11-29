@@ -201,3 +201,20 @@ test('Guided demo is a PMx-style worked example driven by the exact Tool output'
   expect(guided.crossOmics.pairs.every((/** @type {any} */ pair)=>pair.approxInferenceEligible===false)).toBe(true);
   expect(guided.crossOmics.pairs.every((/** @type {any} */ pair)=>pair.nReference===4 && pair.nComparison===4)).toBe(true);
 });
+
+for(const lang of ['fr','en'])test('Shared learning decisions and mirror navigation '+lang,async({page})=>{
+ await page.setViewportSize({width:1440,height:900});await page.goto('/multiomics/learn/?lang='+lang);
+ const learn=page.getByTestId('goal-learn');await learn.locator('summary').click();
+ expect(await learn.locator('.goal-links a').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('data-testid')))).toEqual(['nav-game','nav-learn','nav-practice']);
+ await page.getByTestId('goal-explore').locator('summary').click();await expect(page.getByTestId('nav-demo')).toBeVisible();
+ await page.getByTestId('goal-disciplines').locator('summary').click();await expect(page.getByTestId('nav-pgx')).toHaveAttribute('href','https://rberrah.github.io/pgx/?lang='+lang);
+ await page.keyboard.press('Escape');
+ const block=page.getByTestId('transversal-interpretation');await expect(block).toBeVisible();
+ for(const [id,index] of [['unit',1],['confounding',2],['validation',0]])await page.getByTestId('transversal-'+id).locator('input').nth(Number(index)).check();
+ await expect(page.getByTestId('transversal-progress')).toContainText('3/3');
+ await page.getByTestId('language-toggle').getByRole('button',{name:lang==='fr'?'EN':'FR',exact:true}).click();
+ await expect(page.getByTestId('transversal-progress')).toContainText('3/3');
+ await expect(block.locator('h2')).toContainText(lang==='fr'?'From omics to PK':'Des omiques à la PK');
+ await block.getByRole('button',{name:/Restart|Recommencer/}).click();await expect(page.getByTestId('transversal-progress')).toContainText('0/3');
+ await page.setViewportSize({width:320,height:844});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBe(true);
+});

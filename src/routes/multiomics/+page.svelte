@@ -55,8 +55,9 @@
 </svelte:head>
 
 <section class="hero">
+  <div class="hero-copy">
   <p class="eyebrow">{t('Omics Explain · apprendre, explorer, analyser', 'Omics Explain · learn, explore, analyze')}</p>
-  <h1>{t('Comprendre les omiques, des données aux hypothèses biologiques.', 'Understand omics, from data to biological hypotheses.')}</h1>
+  <h1>{t('Comprendre','Understand')} <span>{t('les omiques','omics')}</span>{t(', des données aux hypothèses biologiques.', ', from data to biological hypotheses.')}</h1>
   <p class="lede">{t(
     'Choisissez RNA, protéines, métabolites ou leur combinaison. Le moteur confronte vos données à votre plan d’étude et à des bases scientifiques publiques, selon des règles auditables, sans LLM. Une seule omique suffit pour explorer, comparer ou prédire lorsque le plan le permet.',
     'Choose RNA, proteins, metabolites, or a combination. The engine follows auditable rules informed by your study design and public scientific databases, without an LLM. One omics layer is enough to explore, compare or predict when the design supports it.'
@@ -79,6 +80,13 @@
       href={resolve('multiomics/learn/')}
     >{t('Cours : méthodes et résultats', 'Learn methods and interpretation')}</a>
   </div>
+  <p class="hero-note">{t('Usage pédagogique et recherche. Les exemples ne constituent pas une validation clinique.','Education and research. Examples do not establish clinical validity.')}</p>
+  </div>
+  <aside class="hero-news"><p class="eyebrow">{t('À DÉCOUVRIR','EXPLORE NOW')}</p><h2>{t('Interpréter les résultats','Interpret results')}</h2><p>{t('Une enquête indépendante sur les effets, les seuils et les biais.','An independent investigation of effects, thresholds and biases.')}</p><a href={resolve('multiomics/game/')}>{t('Ouvrir Mo Game','Open Mo Game')}</a></aside>
+</section>
+<section class="game-feature" data-testid="mo-game-feature">
+  <div><p class="eyebrow">MO GAME · {t('APPRENDRE EN JOUANT','LEARN BY DOING')}</p><h2>{t('Trois enquêtes interactives','Three interactive investigations')}</h2><p>{t('Airway et Nutrimouse : résultats publics, manipulations et corrections. Les simulations sont identifiées séparément.','Airway and Nutrimouse: public results, interactions and worked feedback. Simulations are labeled separately.')}</p></div>
+  <a class="btn btn-primary" href={resolve('multiomics/game/')}>{t('Ouvrir Mo Game','Open Mo Game')}</a>
 </section>
 
 <section class="panel" aria-labelledby="learning-title">
@@ -95,6 +103,7 @@
   <div class="section-head"><div><p class="eyebrow">{t('Parcours intégré','Integrated learning pathway')}</p><h2 id="bridge-title">{t('Des omiques à la pharmacologie quantitative','From omics to quantitative pharmacology')}</h2></div><p>{t('Omics Explain est le volet pédagogique de MultiOmics. Omics2PK est une application issue de MultiOmics, enrichie par les concepts de pharmacométrie. Explorez-la selon vos intérêts.','Omics Explain is the educational side of MultiOmics. Omics2PK is an application emerging from MultiOmics, enriched by pharmacometrics concepts. Explore it according to your interests.')}</p></div>
   <div class="branch-grid"><article><h3>PMx Explain</h3><p>{t('Comprendre la PK/PD, les modèles et les paramètres.','Understand PK/PD, models and parameters.')}</p><a href={'https://rberrah.github.io/pharmacometrie/?lang='+$language} data-sveltekit-reload>{t('Étudier la pharmacométrie','Learn pharmacometrics')}</a></article><article><h3>Omics2PK</h3><p>{t('Tester la valeur ajoutée des données moléculaires pour une cible PK mesurée.','Test the added value of molecular data for a measured PK endpoint.')}</p><a href={'https://rberrah.github.io/Omics2PK/?lang='+$language} data-sveltekit-reload>{t('Poursuivre vers Omics2PK','Continue to Omics2PK')}</a></article></div>
 </section>
+<section class="panel" data-testid="mo-transversal-entry"><p class="eyebrow">{t('PÉDAGOGIE TRANSVERSALE','CROSS-DISCIPLINARY LEARNING')}</p><h2>{t('Trois décisions, des omiques à la PK','Three decisions, from omics to PK')}</h2><p>{t('Appariement, confusion, valeur ajoutée : entraînez-vous sur trois situations fictives communes à PMx Explain.','Matching, confounding, added value: practice with three fictional situations shared with PMx Explain.')}</p><a class="btn btn-outline" href={resolve('multiomics/learn/')+'?lang='+$language+'#transversal'}>{t('Commencer les décisions','Start the decisions')}</a></section>
 <section class="panel sample-sheet-intro">
   <div class="section-head">
     <div>
@@ -119,7 +128,7 @@
     </article>
   </div>
 
-  <div class="link-example">
+  <div class="link-example" tabindex="0" role="region" aria-label={t('Exemple de tableau des échantillons, défilable','Scrollable sample sheet example')}>
     <div class="example-title">
       <strong>{t('Exemple : un même prélèvement mesuré dans trois omiques', 'Example: one specimen measured in three omics layers')}</strong>
       <span>{t('assay_id indique quelle colonne de matrice correspond à chaque mesure.', 'assay_id indicates which matrix column corresponds to each assay.')}</span>
@@ -250,8 +259,10 @@
 </section>
 
 <style>
-  .hero { max-width: 930px; padding: var(--space-12) 0 var(--space-10); }
-  h1 { font-size: clamp(2.6rem, 6vw, 5rem); line-height: .98; max-width: 15ch; margin: var(--space-3) 0 var(--space-6); letter-spacing: -.045em; }
+  .hero { display:grid;grid-template-columns:minmax(0,1fr) minmax(185px,210px);gap:clamp(18px,2.4vw,32px);align-items:start;padding:5.5rem 0 4rem; }
+  .hero-copy{min-width:0;max-width:820px}.hero h1 span{color:var(--accent-pk)}.hero-note{font:var(--text-xs)/1.6 var(--font-mono);color:var(--text-muted)}.hero-news{margin-top:2.5rem;padding:14px;background:var(--bg-tertiary);border:1px solid var(--border-subtle);border-top:3px solid var(--accent-pk);border-radius:10px;min-width:0}.hero-news h2{font-size:1.15rem}.hero-news p:not(.eyebrow){font-size:var(--text-sm);color:var(--text-secondary)}.hero-news a{display:inline-flex;align-items:center;min-height:44px}.game-feature{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2rem;align-items:center;padding:clamp(1rem,3vw,2.5rem);border:1px solid var(--border-subtle);border-left:4px solid var(--accent-pk);border-radius:10px;background:var(--bg-tertiary)}.game-feature p:not(.eyebrow){color:var(--text-secondary);max-width:65ch}.game-feature .btn{min-height:44px}
+  @media(max-width:980px){.hero,.game-feature{grid-template-columns:minmax(0,1fr);gap:1rem}.hero-news{margin-top:0}}@media(max-width:760px){.hero{padding:2rem 0 2.5rem}}
+  h1 { font-size: var(--text-4xl); line-height: 1.08; max-width: 23ch; margin: var(--space-3) 0 var(--space-6); letter-spacing: -.045em; }
   h2 { margin: 0; font-size: var(--text-2xl); }
   h3 { margin: 0 0 var(--space-2); }
   p { line-height: 1.65; }

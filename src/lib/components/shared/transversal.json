@@ -1,0 +1,104 @@
+[
+  {
+    "id": "unit",
+    "title": [
+      "Unité biologique et appariement",
+      "Biological unit and matching"
+    ],
+    "scenario": [
+      "Exemple fictif : huit sujets ont chacun deux prélèvements omiques et trois concentrations de médicament. Vous souhaitez estimer un lien avec la clairance.",
+      "Fictional example: eight subjects each have two omics specimens and three drug concentrations. You want to estimate a relationship with clearance."
+    ],
+    "question": [
+      "Quelle est l’unité indépendante pour évaluer la prédiction chez un nouveau sujet ?",
+      "What is the independent unit for evaluating prediction in a new subject?"
+    ],
+    "answers": [
+      [
+        "Chaque prélèvement ou concentration",
+        "Each specimen or concentration"
+      ],
+      [
+        "Le sujet, avec toutes ses mesures regroupées",
+        "The subject, with all measurements grouped"
+      ],
+      [
+        "Chaque variable moléculaire",
+        "Each molecular feature"
+      ]
+    ],
+    "correct": 1,
+    "explanation": [
+      "Les prélèvements répétés ne constituent pas des sujets indépendants. Relier sujet, prélèvement, temps et mesure ; séparer les sujets entre apprentissage et test.",
+      "Repeated specimens are not independent subjects. Match subject, specimen, time and measurement; split subjects between training and testing."
+    ]
+  },
+  {
+    "id": "confounding",
+    "title": [
+      "Signal et facteurs de confusion",
+      "Signal and confounding"
+    ],
+    "scenario": [
+      "Exemple fictif : tous les sujets du groupe A ont été analysés dans un lot, tous ceux du groupe B dans un autre. Une ACP sépare les groupes et la clairance estimée diffère.",
+      "Fictional example: all group A subjects were measured in one batch, all group B subjects in another. PCA separates the groups and estimated clearance differs."
+    ],
+    "question": [
+      "Peut-on attribuer la séparation à un effet biologique ?",
+      "Can the separation be attributed to a biological effect?"
+    ],
+    "answers": [
+      [
+        "Oui, car l’ACP sépare les groupes",
+        "Yes, because PCA separates the groups"
+      ],
+      [
+        "Oui, si l’on ajuste systématiquement sur le lot",
+        "Yes, if batch is always adjusted for"
+      ],
+      [
+        "Non : le plan ne sépare pas les effets du groupe et du lot",
+        "No: the design cannot distinguish group and batch effects"
+      ]
+    ],
+    "correct": 2,
+    "explanation": [
+      "Une confusion parfaite rend les deux effets non identifiables dans ces données. Il faut un plan équilibré ou de nouvelles données ; une association ne prouve pas une causalité.",
+      "Perfect confounding makes the two effects unidentifiable in these data. A balanced design or new data are needed; association does not establish causality."
+    ]
+  },
+  {
+    "id": "validation",
+    "title": [
+      "Valeur ajoutée et validation",
+      "Added value and validation"
+    ],
+    "scenario": [
+      "Exemple fictif : un score omique améliore l’ajustement d’un modèle PK sur les sujets qui ont servi à sélectionner les variables.",
+      "Fictional example: an omics score improves PK model fit on the subjects used to select the features."
+    ],
+    "question": [
+      "Quelle vérification est nécessaire avant de conclure à une valeur prédictive ajoutée ?",
+      "What check is necessary before claiming added predictive value?"
+    ],
+    "answers": [
+      [
+        "Comparer sur des sujets indépendants un modèle de référence et le modèle enrichi, avec prétraitements et sélection gelés",
+        "Compare a baseline and enriched model on independent subjects, with frozen preprocessing and selection"
+      ],
+      [
+        "Retenir uniquement le meilleur ajustement d’apprentissage",
+        "Retain only the best training fit"
+      ],
+      [
+        "Considérer les concentrations répétées comme une validation externe",
+        "Treat repeated concentrations as external validation"
+      ]
+    ],
+    "correct": 0,
+    "explanation": [
+      "Comparer les mêmes critères et quantifier l’incertitude hors apprentissage. Une validation interne n’est pas une validation externe ; la performance prédictive ne suffit pas à démontrer l’utilité clinique.",
+      "Compare identical endpoints and quantify out-of-training uncertainty. Internal validation is not external validation; predictive performance alone does not establish clinical utility."
+    ]
+  }
+]
