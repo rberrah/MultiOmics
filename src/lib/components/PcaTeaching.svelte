@@ -6,10 +6,8 @@
   $: result=pcaTeaching(scale,standardize,degrees);
   $: fmt=new Intl.NumberFormat($language==='en'?'en':'fr',{maximumFractionDigits:2});
   $: limit=Math.max(1,...result.points.flat().map(Math.abs))*1.2;
-  /** @param {number} x */
-  $: px=(x)=>180+135*x/limit;
-  /** @param {number} y */
-  $: py=(y)=>180-135*y/limit;
+  $: px=(/** @type {number} */ x)=>180+135*x/limit;
+  $: py=(/** @type {number} */ y)=>180-135*y/limit;
 </script>
 <section class="pca-lab" data-testid="pca-teaching">
   <h3>{t('ACP : de la matrice aux composantes','PCA: from matrix to components')}</h3>
