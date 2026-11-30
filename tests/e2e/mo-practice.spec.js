@@ -32,8 +32,16 @@ test('PCA mechanism: scale, standardize, optimize, switch locale', async ({page}
  await expect(lab.getByTestId('pca-optimal')).toHaveText(standardized??'');
  await lab.getByRole('button',{name:'Align with PC1'}).click();
  await expect(lab.getByTestId('pca-retained')).toHaveText(standardized??'');
+ const burger=page.getByTestId('nav-toggle');
+ await expect(burger).toBeVisible();
+ await burger.click();
+ await expect(burger).toHaveAttribute('aria-expanded','true');
+ await expect(page.getByTestId('language-toggle')).toBeVisible();
  await page.getByTestId('language-toggle').getByRole('button',{name:'FR',exact:true}).click();
  await expect(lab.getByRole('heading',{name:'ACP : de la matrice aux composantes'})).toBeVisible();
+ await expect(lab.getByTestId('pca-standardize')).toBeChecked();
+ await expect(lab.getByTestId('pca-angle')).toHaveValue('0');
+ if(await burger.getAttribute('aria-expanded')==='true') await burger.click();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
 });
 
