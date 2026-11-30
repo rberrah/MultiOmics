@@ -1,6 +1,7 @@
 <script>
   import { resolve } from '$app/paths';
   import { language } from '#lib/stores/language.js';
+  import PcaTeaching from '#lib/components/PcaTeaching.svelte';
   /** @param {string} fr @param {string} en */
   const t = (fr,en) => $language === 'en' ? en : fr;
   const lessons = [
@@ -70,6 +71,8 @@
       </details>
     {/each}
   </section>
+
+  <section id="pca-mechanism"><h2>{t('Comprendre le mécanisme de l’ACP','Understand how PCA works')}</h2><PcaTeaching/></section>
 
   <section>
     <h2>{t('3. Comment lire les figures et statistiques','3. How to interpret figures and statistics')}</h2>

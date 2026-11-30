@@ -16,3 +16,23 @@ test('independent omics practice, worked answers and in-place FR/EN', async ({pa
   await page.getByRole('link',{name:'Retour à Omics Explain'}).click();
   await expect(page.getByRole('link',{name:'Faire les exercices'})).toBeVisible();
 });
+
+
+test('PCA mechanism: scale, standardize, optimize, switch locale', async ({page})=>{
+ await page.setViewportSize({width:320,height:900});
+ await page.goto('/multiomics/learn/?lang=en#pca-mechanism');
+ const lab=page.getByTestId('pca-teaching');
+ await expect(lab.getByRole('heading',{name:'PCA: from matrix to components'})).toBeVisible();
+ const initial=await lab.getByTestId('pca-optimal').textContent();
+ await lab.getByTestId('pca-scale').fill('5');
+ await expect(lab.getByTestId('pca-optimal')).not.toHaveText(initial??'');
+ await lab.getByTestId('pca-standardize').check();
+ const standardized=await lab.getByTestId('pca-optimal').textContent();
+ await lab.getByTestId('pca-scale').fill('1');
+ await expect(lab.getByTestId('pca-optimal')).toHaveText(standardized??'');
+ await lab.getByRole('button',{name:'Align with PC1'}).click();
+ await expect(lab.getByTestId('pca-retained')).toHaveText(standardized??'');
+ await page.getByTestId('language-toggle').getByRole('button',{name:'FR',exact:true}).click();
+ await expect(lab.getByRole('heading',{name:'ACP : de la matrice aux composantes'})).toBeVisible();
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+});
