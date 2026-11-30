@@ -78,3 +78,18 @@ test('Sparse PLS mechanism: threshold, selected features and empty solution', as
  await expect(lab.getByTestId('sparse-selected')).toHaveText('2');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
 });
+
+
+test('DIABLO mechanism: supervised and shared signals, wrong pairing', async ({page})=>{
+ await page.setViewportSize({width:320,height:900});
+ await page.goto('/multiomics/learn/?lang=en#diablo-mechanism');
+ const lab=page.getByTestId('diablo-teaching');
+ await lab.getByTestId('diablo-design').fill('0');
+ await expect(lab.getByTestId('diablo-best')).toHaveText('A1/B1');
+ await lab.getByTestId('diablo-design').fill('1');
+ await expect(lab.getByTestId('diablo-best')).toHaveText('A2/B2');
+ await lab.getByTestId('diablo-mispair').check();
+ await expect(lab.getByRole('status')).toContainText('Invalid pairing');
+ await expect(lab.getByTestId('diablo-best')).not.toHaveText('A2/B2');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+});

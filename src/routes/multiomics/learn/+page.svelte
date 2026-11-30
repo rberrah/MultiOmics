@@ -4,6 +4,7 @@
   import PcaTeaching from '#lib/components/PcaTeaching.svelte';
   import PlsTeaching from '#lib/components/PlsTeaching.svelte';
   import SparsePlsTeaching from '#lib/components/SparsePlsTeaching.svelte';
+  import DiabloTeaching from '#lib/components/DiabloTeaching.svelte';
   /** @param {string} fr @param {string} en */
   const t = (fr,en) => $language === 'en' ? en : fr;
   const lessons = [
@@ -79,6 +80,8 @@
   <section id="pls-mechanism"><h2>{t('De l’ACP à la PLS','From PCA to PLS')}</h2><PlsTeaching/></section>
 
   <section id="sparse-pls-mechanism"><h2>{t('De la PLS à la sélection parcimonieuse','From PLS to sparse feature selection')}</h2><SparsePlsTeaching/></section>
+
+  <section id="diablo-mechanism"><h2>{t('De la sélection à l’intégration supervisée','From selection to supervised integration')}</h2><DiabloTeaching/></section>
 
   <section>
     <h2>{t('3. Comment lire les figures et statistiques','3. How to interpret figures and statistics')}</h2>
