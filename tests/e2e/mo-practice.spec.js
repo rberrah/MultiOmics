@@ -109,3 +109,21 @@ test('MOFA mechanism: block-specific factor and zero-variance guard', async ({pa
  await expect(lab.getByTestId('mofa-r2-1')).toHaveText('—');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
 });
+
+
+test('Native Nutrimouse evidence: no synergy claim, scenario and linked case',async({page})=>{
+ await page.setViewportSize({width:320,height:900});
+ await page.goto('/multiomics/learn/?lang=en#nutrimouse-native-evidence');
+ const lab=page.getByTestId('nutrimouse-native-evidence');
+ await expect(lab.getByTestId('native-ber-0')).toHaveText('5 %');
+ await expect(lab.getByTestId('native-ber-1')).toHaveText('5 %');
+ await expect(lab.getByTestId('native-ber-2')).toHaveText('5 %');
+ await expect(lab.getByTestId('native-mofa-geno')).toHaveText('53.13 %');
+ await lab.getByTestId('native-mofa-scenario').selectOption('broken');
+ await expect(lab.getByTestId('native-mofa-geno')).toHaveText('55.68 %');
+ await expect(lab.getByRole('status')).toContainText('wrong pairing');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+ await lab.getByTestId('native-to-game').click();
+ await expect(page.getByTestId('nutrimouse-case')).toBeVisible();
+ await expect(page).toHaveURL(/case=nutrimouse/);
+});

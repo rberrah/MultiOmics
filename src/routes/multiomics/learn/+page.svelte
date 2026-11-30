@@ -6,6 +6,7 @@
   import SparsePlsTeaching from '#lib/components/SparsePlsTeaching.svelte';
   import DiabloTeaching from '#lib/components/DiabloTeaching.svelte';
   import MofaTeaching from '#lib/components/MofaTeaching.svelte';
+  import NutrimouseNativeEvidence from '#lib/components/NutrimouseNativeEvidence.svelte';
   /** @param {string} fr @param {string} en */
   const t = (fr,en) => $language === 'en' ? en : fr;
   const lessons = [
@@ -76,6 +77,7 @@
     {/each}
   </section>
 
+  <nav class="mechanism-map" aria-label={t('Parcours multivarié','Multivariate pathway')}><h2>{t('Parcours guidé : de la matrice à la preuve','Guided pathway: from matrix to evidence')}</h2><p>{t('Suivez les cinq étapes, puis confrontez vos conclusions à des résultats mesurés.','Follow the five steps, then compare your conclusions with measured results.')}</p><ol>{#each [['pca-mechanism','ACP : variance','PCA: variance'],['pls-mechanism','PLS : covariance','PLS: covariance'],['sparse-pls-mechanism','sPLS : parcimonie','sPLS: sparsity'],['diablo-mechanism','DIABLO : intégration supervisée','DIABLO: supervised integration'],['mofa-mechanism','MOFA : facteurs latents','MOFA: latent factors'],['nutrimouse-native-evidence','Nutrimouse : évaluer la preuve','Nutrimouse: evaluate evidence']] as item}<li><a href={'#'+item[0]}>{t(item[1],item[2])}</a></li>{/each}</ol></nav>
   <section id="pca-mechanism"><h2>{t('Comprendre le mécanisme de l’ACP','Understand how PCA works')}</h2><PcaTeaching/></section>
 
   <section id="pls-mechanism"><h2>{t('De l’ACP à la PLS','From PCA to PLS')}</h2><PlsTeaching/></section>
@@ -85,6 +87,8 @@
   <section id="diablo-mechanism"><h2>{t('De la sélection à l’intégration supervisée','From selection to supervised integration')}</h2><DiabloTeaching/></section>
 
   <section id="mofa-mechanism"><h2>{t('Intégration non supervisée : facteurs latents','Unsupervised integration: latent factors')}</h2><MofaTeaching/></section>
+
+  <section><NutrimouseNativeEvidence/></section>
 
   <section>
     <h2>{t('3. Comment lire les figures et statistiques','3. How to interpret figures and statistics')}</h2>
@@ -114,6 +118,7 @@
 </div>
 
 <style>
+  .mechanism-map{margin-top:2rem;padding:1rem;border:1px solid var(--border-strong);border-radius:5px}.mechanism-map a{display:inline-block;padding:.5rem 0;min-height:44px}.learn :global([id$='-mechanism']),.learn :global(#nutrimouse-native-evidence){scroll-margin-top:100px}
   .learn{max-width:1060px;margin:auto;padding:2rem 1rem 4rem;line-height:1.6}
   .intro,.lesson,.grid article{border:1px solid var(--border-subtle,#d1d9e5);border-radius:5px;background:var(--bg-tertiary);padding:1rem}
   .intro{padding:1.5rem}.eyebrow{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.85rem}
