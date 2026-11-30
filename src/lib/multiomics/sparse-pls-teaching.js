@@ -11,7 +11,13 @@ export function sparsePlsTeaching(scale=1,standardized=true,penaltyFraction=.35)
  const n=raw.length;
  const sd=[0,1,2,3].map(j=>Math.sqrt(raw.reduce((s,r)=>s+r[j]**2,0)/(n-1)));
  const x=raw.map(r=>r.map((v,j)=>v/(standardized?sd[j]:1)));
- const cov=[0,1,2,3].map(j=>x.reduce((s,r,i)=>s+r[j]*y[i],0)/(n-1));
+ // Cancel only floating-point roundoff bounded by the magnitude of the dot product.
+ const cov=[0,1,2,3].map(j=>{
+  const products=x.map((r,i)=>r[j]*y[i]);
+  const sum=products.reduce((s,v)=>s+v,0);
+  const tolerance=2*n*Number.EPSILON*products.reduce((s,v)=>s+Math.abs(v),0);
+  return Math.abs(sum)<=tolerance?0:sum/(n-1);
+ });
  const max=Math.max(...cov.map(Math.abs)),lambda=penaltyFraction*max;
  const shrunk=cov.map(v=>Math.sign(v)*Math.max(0,Math.abs(v)-lambda));
  const norm=Math.hypot(...shrunk);

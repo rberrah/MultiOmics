@@ -26,7 +26,7 @@
  {/each}
  <text x="55" y="160" text-anchor="middle">−1</text><text x="170" y="160" text-anchor="middle">0</text><text x="285" y="160" text-anchor="middle">1</text>
  </svg>
- <p>{t('Barres fines hachurées : sans pénalité. Barres pleines : poids pénalisés. Le signe négatif est conservé tant que la variable reste sélectionnée.','Thin outlined bars: unpenalized weights. Solid bars: penalized weights. A negative sign is retained while its feature remains selected.')}</p>
+ <p>{t('Barres fines contournées : sans pénalité. Barres pleines : poids pénalisés. Le signe négatif est conservé tant que la variable reste sélectionnée.','Thin outlined bars: unpenalized weights. Solid bars: penalized weights. A negative sign is retained while its feature remains selected.')}</p>
  <p>{t('Variables retenues','Selected features')}: <strong data-testid="sparse-selected">{r.selected.length}</strong> / 4 ({r.selected.map(j=>'X'+j).join(', ')||'—'}). {t('Covariance retenue','Retained covariance')}: {fmt.format(r.retainedCov)}. {t('Objectif pénalisé','Penalized objective')}: {fmt.format(r.objective)}.</p>
  <p>{t('Exercice : avec réduction, augmentez λ pour retenir X₁ et X₂ seulement. Diminuez ensuite λ à zéro pour retrouver la solution dense.','Exercise: with feature scaling, raise λ to retain only X₁ and X₂. Then lower λ to zero to recover the dense solution.')}</p>
  <p role="status">{standardized&&r.selected.join(',')==='1,2'?t('Sélection attendue obtenue : X₃ est sous le seuil. Cela ne démontre pas une meilleure prédiction.','Expected selection obtained: X₃ is below threshold. This does not demonstrate improved prediction.'):t('Comparez les covariances au seuil et vérifiez les poids nuls.','Compare covariances to the threshold and inspect zero weights.')}</p>
