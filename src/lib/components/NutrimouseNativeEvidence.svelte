@@ -20,7 +20,7 @@
   {fr:'Régime seul',en:'Diet only',ber:.65}
  ];
 </script>
-<section class="real-evidence" data-testid="nutrimouse-native-evidence" id="nutrimouse-native-evidence">
+<section class="real-evidence" data-testid="nutrimouse-native-evidence">
  <p class="eyebrow">{t('DONNÉES MESURÉES · RÉSULTATS NATIFS FIGÉS','MEASURED DATA · FROZEN NATIVE RESULTS')}</p>
  <h2>{t('Nutrimouse : de la méthode à la preuve','Nutrimouse: from method to evidence')}</h2>
  <p>{t('40 souris, 120 signaux d’expression et 21 mesures lipidiques. Voici les résultats des analyses R natives du dépôt public, rejouées sur un instantané immuable. Ce ne sont ni les résultats des simulateurs précédents, ni une reproduction de l’article original.','40 mice, 120 expression signals and 21 lipid measurements. These are native R analysis results from the public repository, replayed at an immutable snapshot. They are neither outputs of the preceding simulations nor a replication of the original paper.')}</p>
