@@ -5,6 +5,7 @@
   import PlsTeaching from '#lib/components/PlsTeaching.svelte';
   import SparsePlsTeaching from '#lib/components/SparsePlsTeaching.svelte';
   import DiabloTeaching from '#lib/components/DiabloTeaching.svelte';
+  import MofaTeaching from '#lib/components/MofaTeaching.svelte';
   /** @param {string} fr @param {string} en */
   const t = (fr,en) => $language === 'en' ? en : fr;
   const lessons = [
@@ -82,6 +83,8 @@
   <section id="sparse-pls-mechanism"><h2>{t('De la PLS à la sélection parcimonieuse','From PLS to sparse feature selection')}</h2><SparsePlsTeaching/></section>
 
   <section id="diablo-mechanism"><h2>{t('De la sélection à l’intégration supervisée','From selection to supervised integration')}</h2><DiabloTeaching/></section>
+
+  <section id="mofa-mechanism"><h2>{t('Intégration non supervisée : facteurs latents','Unsupervised integration: latent factors')}</h2><MofaTeaching/></section>
 
   <section>
     <h2>{t('3. Comment lire les figures et statistiques','3. How to interpret figures and statistics')}</h2>

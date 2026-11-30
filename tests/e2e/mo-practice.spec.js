@@ -93,3 +93,19 @@ test('DIABLO mechanism: supervised and shared signals, wrong pairing', async ({p
  await expect(lab.getByTestId('diablo-best')).not.toHaveText('A2/B2');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
 });
+
+
+test('MOFA mechanism: block-specific factor and zero-variance guard', async ({page})=>{
+ await page.setViewportSize({width:320,height:900});
+ await page.goto('/multiomics/learn/?lang=en#mofa-mechanism');
+ const lab=page.getByTestId('mofa-teaching');
+ const a=await lab.getByTestId('mofa-r2-0').textContent(), b=await lab.getByTestId('mofa-r2-1').textContent();
+ await lab.getByTestId('mofa-use-private').uncheck();
+ await expect(lab.getByTestId('mofa-r2-0')).not.toHaveText(a??'');
+ await expect(lab.getByTestId('mofa-r2-1')).toHaveText(b??'');
+ await lab.getByTestId('mofa-view').selectOption({label:'B'});
+ await lab.getByTestId('mofa-shared').fill('0');
+ await lab.getByTestId('mofa-noise').fill('0');
+ await expect(lab.getByTestId('mofa-r2-1')).toHaveText('—');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+});
