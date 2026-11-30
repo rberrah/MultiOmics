@@ -1,4 +1,5 @@
 import {test, expect} from '@playwright/test';
+import AxeBuilder from '@axe-core/playwright';
 
 test('independent omics practice, worked answers and in-place FR/EN', async ({page}) => {
   await page.goto('/multiomics/practice/?lang=en');
@@ -77,4 +78,103 @@ test('Sparse PLS mechanism: threshold, selected features and empty solution', as
  await lab.getByTestId('sparse-scale').fill('5');
  await expect(lab.getByTestId('sparse-selected')).toHaveText('2');
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+});
+
+
+test('DIABLO mechanism: supervised and shared signals, wrong pairing', async ({page})=>{
+ await page.setViewportSize({width:320,height:900});
+ await page.goto('/multiomics/learn/?lang=en#diablo-mechanism');
+ const lab=page.getByTestId('diablo-teaching');
+ await lab.getByTestId('diablo-design').fill('0');
+ await expect(lab.getByTestId('diablo-best')).toHaveText('A1/B1');
+ await lab.getByTestId('diablo-design').fill('1');
+ await expect(lab.getByTestId('diablo-best')).toHaveText('A2/B2');
+ await lab.getByTestId('diablo-mispair').check();
+ await expect(lab.getByRole('status')).toContainText('Invalid pairing');
+ await expect(lab.getByTestId('diablo-best')).not.toHaveText('A2/B2');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+});
+
+
+test('MOFA mechanism: block-specific factor and zero-variance guard', async ({page})=>{
+ await page.setViewportSize({width:320,height:900});
+ await page.goto('/multiomics/learn/?lang=en#mofa-mechanism');
+ const lab=page.getByTestId('mofa-teaching');
+ const a=await lab.getByTestId('mofa-r2-0').textContent(), b=await lab.getByTestId('mofa-r2-1').textContent();
+ await lab.getByTestId('mofa-use-private').uncheck();
+ await expect(lab.getByTestId('mofa-r2-0')).not.toHaveText(a??'');
+ await expect(lab.getByTestId('mofa-r2-1')).toHaveText(b??'');
+ await lab.getByTestId('mofa-view').selectOption({label:'B'});
+ await lab.getByTestId('mofa-shared').fill('0');
+ await lab.getByTestId('mofa-noise').fill('0');
+ await expect(lab.getByTestId('mofa-r2-1')).toHaveText('—');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+});
+
+
+test('Native Nutrimouse evidence: no synergy claim, scenario and linked case',async({page})=>{
+ await page.setViewportSize({width:320,height:900});
+ await page.goto('/multiomics/learn/?lang=en#nutrimouse-native-evidence');
+ const lab=page.getByTestId('nutrimouse-native-evidence');
+ await expect(lab.getByTestId('native-ber-0')).toHaveText('5 %');
+ await expect(lab.getByTestId('native-ber-1')).toHaveText('5 %');
+ await expect(lab.getByTestId('native-ber-2')).toHaveText('5 %');
+ await expect(lab.getByTestId('native-mofa-geno')).toHaveText('53.13 %');
+ await lab.getByTestId('native-mofa-scenario').selectOption('broken');
+ await expect(lab.getByTestId('native-mofa-geno')).toHaveText('55.68 %');
+ await expect(lab.getByRole('status')).toContainText('wrong pairing');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+ await lab.getByTestId('native-to-game').click();
+ await expect(page.getByTestId('nutrimouse-case')).toBeVisible();
+ await expect(page).toHaveURL(/case=nutrimouse/);
+});
+
+
+test('Guided mechanism workspace: one visible lab, preserved state, keyboard and history',async({page})=>{
+ await page.setViewportSize({width:320,height:900});
+ await page.goto('/multiomics/learn/?lang=en#pca-mechanism');
+ const workspace=page.getByTestId('multivariate-workspace'),pca=page.getByTestId('mechanism-panel-0');
+ await expect(workspace.locator('.mechanism-panel:visible')).toHaveCount(1);
+ await pca.getByTestId('pca-scale').fill('5');
+ await pca.getByTestId('mechanism-next').focus();
+ await page.keyboard.press('Enter');
+ await expect(page.getByTestId('mechanism-panel-1')).toBeFocused();
+ await expect(page).toHaveURL(/#pls-mechanism$/);
+ await expect(workspace.locator('.mechanism-panel:visible')).toHaveCount(1);
+ await page.goBack();
+ await expect(pca).toBeVisible();
+ await expect(pca.getByTestId('pca-scale')).toHaveValue('5');
+ await page.goForward();
+ await expect(page.getByTestId('mechanism-panel-1')).toBeVisible();
+ await workspace.getByTestId('mechanism-step-5').click();
+ await expect(workspace.getByTestId('mechanism-step-5')).toHaveAttribute('aria-current','step');
+ await expect(workspace.getByTestId('mechanism-progress')).toHaveText('Step 6 / 6');
+ await expect(workspace.getByTestId('mechanism-step-5')).toHaveAttribute('href','#nutrimouse-native-evidence');
+ await expect(workspace.locator('.mechanism-panel:visible')).toHaveCount(1);
+ await page.reload();
+ await expect(page.getByTestId('mechanism-panel-5')).toBeVisible();
+ await expect(workspace.locator('.mechanism-panel:visible')).toHaveCount(1);
+ await expect(workspace.locator('.workspace-progress')).toContainText('1 / 6 stages visited');
+});
+
+const mechanismIds=['pca-mechanism','pls-mechanism','sparse-pls-mechanism','diablo-mechanism','mofa-mechanism','nutrimouse-native-evidence'];
+for(const [i,id] of mechanismIds.entries())for(const width of [320,1440])test('Mechanism accessibility '+id+' '+width,async({page},testInfo)=>{
+ test.setTimeout(120000);
+ await page.setViewportSize({width,height:900});
+ for(const lang of ['fr','en'])for(const theme of /** @type {const} */ (['light','dark'])){
+  await page.emulateMedia({colorScheme:theme});
+  await page.goto('/multiomics/learn/?lang='+lang+'#'+id);
+  await page.evaluate(mode=>localStorage.setItem('pk-theme',mode),theme);
+  await page.reload();
+  const panel=page.getByTestId('mechanism-panel-'+i);
+  await expect(panel).toBeVisible();
+  await expect(page.getByTestId('multivariate-workspace').locator('.mechanism-panel:visible')).toHaveCount(1);
+  await expect(page.locator('html')).toHaveAttribute('lang',lang);
+  await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1),id+' '+lang+' '+theme).toBeTruthy();
+  const result=await new AxeBuilder({page}).include('[data-testid="multivariate-workspace"]').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+  await testInfo.attach(id+'-'+lang+'-'+theme+'-axe',{body:JSON.stringify(result.violations,null,2),contentType:'application/json'});
+  await testInfo.attach(id+'-'+lang+'-'+theme+'-screen',{body:await panel.screenshot(),contentType:'image/png'});
+  expect(result.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),id+' '+lang+' '+theme).toEqual([]);
+ }
 });

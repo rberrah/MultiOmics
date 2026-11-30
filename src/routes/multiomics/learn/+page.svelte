@@ -1,11 +1,61 @@
 <script>
   import { resolve } from '$app/paths';
+  import { onMount, tick } from 'svelte';
+  import { afterNavigate, pushState } from '$app/navigation';
   import { language } from '#lib/stores/language.js';
   import PcaTeaching from '#lib/components/PcaTeaching.svelte';
   import PlsTeaching from '#lib/components/PlsTeaching.svelte';
   import SparsePlsTeaching from '#lib/components/SparsePlsTeaching.svelte';
+  import DiabloTeaching from '#lib/components/DiabloTeaching.svelte';
+  import MofaTeaching from '#lib/components/MofaTeaching.svelte';
+  import NutrimouseNativeEvidence from '#lib/components/NutrimouseNativeEvidence.svelte';
   /** @param {string} fr @param {string} en */
   const t = (fr,en) => $language === 'en' ? en : fr;
+  const steps=[
+    {id:'pca-mechanism',fr:'ACP',en:'PCA',goalFr:'Variance et projection',goalEn:'Variance and projection',taskFr:'Comparez le changement d’unité avec et sans réduction, puis trouvez PC1.',taskEn:'Compare a change of units with and without scaling, then find PC1.'},
+    {id:'pls-mechanism',fr:'PLS',en:'PLS',goalFr:'Covariance avec Y',goalEn:'Covariance with Y',taskFr:'Identifiez un axe de forte variance qui ne prédit pas Y.',taskEn:'Identify a high-variance direction unrelated to Y.'},
+    {id:'sparse-pls-mechanism',fr:'sPLS',en:'sPLS',goalFr:'Sélection parcimonieuse',goalEn:'Sparse selection',taskFr:'Retenez deux variables sans confondre sélection et validation.',taskEn:'Retain two variables without confusing selection with validation.'},
+    {id:'diablo-mechanism',fr:'DIABLO',en:'DIABLO',goalFr:'Intégration supervisée',goalEn:'Supervised integration',taskFr:'Comparez la priorité à la classe et celle à l’accord entre blocs.',taskEn:'Compare prioritizing the class versus agreement across blocks.'},
+    {id:'mofa-mechanism',fr:'MOFA',en:'MOFA',goalFr:'Facteurs latents',goalEn:'Latent factors',taskFr:'Retirez le facteur spécifique et comparez la reconstruction des deux blocs.',taskEn:'Remove the block-specific factor and compare both reconstructions.'},
+    {id:'nutrimouse-native-evidence',fr:'Nutrimouse',en:'Nutrimouse',goalFr:'Résultats natifs',goalEn:'Native results',taskFr:'Confrontez les conclusions aux comparateurs mono-omiques et aux contrôles négatifs.',taskEn:'Challenge conclusions using single-omic comparators and negative controls.'}
+  ];
+  let active=0;
+  /** @type {number[]} */
+  let visited=[];
+  /** @param {number} index */
+  function selectStep(index){
+    active=index;
+    if(!visited.includes(index))visited=[...visited,index];
+  }
+  async function syncHash(){
+    const index=steps.findIndex(s=>'#'+s.id===window.location.hash);
+    if(!window.location.hash){selectStep(0);return;}
+    if(index>=0){
+      selectStep(index);
+      await tick();
+      document.getElementById(steps[index].id)?.scrollIntoView({block:'start'});
+    }
+  }
+  /** @param {MouseEvent} event @param {number} index */
+  async function navigateStep(event,index){
+    // Retain ordinary anchor behavior for opening a new tab or copying a link.
+    if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+    event.preventDefault();
+    selectStep(index);
+    await tick();
+    const id=steps[index].id;
+    if(location.hash!=='#'+id)pushState('#'+id,{});
+    const target=document.getElementById(id);
+    target?.focus({preventScroll:true});
+    target?.scrollIntoView({block:'start'});
+  }
+  onMount(()=>{
+    syncHash();
+    window.addEventListener('hashchange',syncHash);
+    window.addEventListener('popstate',syncHash);
+    return ()=>{window.removeEventListener('hashchange',syncHash);window.removeEventListener('popstate',syncHash)};
+  });
+  afterNavigate(()=>{if(typeof window!=='undefined')syncHash()});
   const lessons = [
     {
       title:'PCA / ACP',
@@ -49,7 +99,7 @@
   <header class="intro">
     <p class="eyebrow">MultiOmics · {t('Apprendre','Learn')}</p>
     <h1>{t('Choisir une méthode et comprendre ses résultats','Choose a method and interpret its results')}</h1>
-    <p>{t('Des fiches courtes pour comprendre la démarche, sans programmation et sans multiplier les réglages.', 'Short lessons explaining each decision without coding or unnecessary settings.')}</p>
+    <p>{t('Des méthodes expliquées, des ateliers interactifs et des résultats scientifiques à interpréter.', 'Methods explained, interactive labs and scientific results to interpret.')}</p>
     <a class="primary" href={resolve('multiomics/tool/')}>{t('Ouvrir MultiOmics', 'Open MultiOmics')}</a>
   </header>
 
@@ -74,11 +124,26 @@
     {/each}
   </section>
 
-  <section id="pca-mechanism"><h2>{t('Comprendre le mécanisme de l’ACP','Understand how PCA works')}</h2><PcaTeaching/></section>
-
-  <section id="pls-mechanism"><h2>{t('De l’ACP à la PLS','From PCA to PLS')}</h2><PlsTeaching/></section>
-
-  <section id="sparse-pls-mechanism"><h2>{t('De la PLS à la sélection parcimonieuse','From PLS to sparse feature selection')}</h2><SparsePlsTeaching/></section>
+  <section class="workspace" data-testid="multivariate-workspace" aria-labelledby="workspace-title">
+    <header class="workspace-intro"><p class="eyebrow">{t('Parcours multivarié','Multivariate pathway')}</p>
+      <h2 id="workspace-title">{t('De la matrice à la preuve','From matrix to evidence')}</h2>
+      <p>{t('Cinq mécanismes simulés, puis un dossier sur des résultats mesurés. Un atelier à la fois ; vos réglages sont conservés pendant la visite.','Five simulated mechanisms, then a case using measured results. One lab at a time; your settings are retained during this visit.')}</p>
+    </header>
+    <nav aria-label={t('Étapes du parcours multivarié','Multivariate pathway stages')} class="mechanism-map">
+      <ol>{#each steps as item,i}<li><a href={'#'+item.id} aria-current={active===i?'step':undefined} onclick={e=>navigateStep(e,i)} data-testid={'mechanism-step-'+i}><span class="step-index">{i+1}</span><span><strong>{t(item.fr,item.en)}</strong><small>{t(item.goalFr,item.goalEn)}</small></span></a></li>{/each}</ol>
+    </nav>
+    <div class="workspace-progress"><span data-testid="mechanism-progress">{t('Étape','Step')} {active+1} / {steps.length}</span><span>{visited.length} / {steps.length} {t('étapes visitées','stages visited')}</span></div>
+    {#each steps as item,i}
+      <section id={item.id} class="mechanism-panel" hidden={active!==i} tabindex="-1" aria-labelledby={'mechanism-heading-'+i} data-testid={'mechanism-panel-'+i}>
+        <header class="panel-intro"><p class="eyebrow">{i===5?t('Données mesurées · rejeu natif','Measured data · native replay'):t('Simulation pédagogique','Teaching simulation')}</p><h3 id={'mechanism-heading-'+i}>{t(item.fr,item.en)} — {t(item.goalFr,item.goalEn)}</h3><p><strong>{t('À expérimenter :','Try this:')}</strong> {t(item.taskFr,item.taskEn)}</p></header>
+        {#if i===0}<PcaTeaching/>{:else if i===1}<PlsTeaching/>{:else if i===2}<SparsePlsTeaching/>{:else if i===3}<DiabloTeaching/>{:else if i===4}<MofaTeaching/>{:else}<NutrimouseNativeEvidence/>{/if}
+        <nav class="step-actions" aria-label={t('Navigation entre ateliers','Lab navigation')}>
+          {#if i>0}<a href={'#'+steps[i-1].id} onclick={e=>navigateStep(e,i-1)} data-testid="mechanism-back">← {t('Précédent','Previous')} : {t(steps[i-1].fr,steps[i-1].en)}</a>{/if}
+          {#if i<steps.length-1}<a class="primary" href={'#'+steps[i+1].id} onclick={e=>navigateStep(e,i+1)} data-testid="mechanism-next">{t('Suivant','Next')} : {t(steps[i+1].fr,steps[i+1].en)} →</a>{:else}<a class="primary" href={resolve('multiomics/practice/')+'?lang='+$language+'#native-interpretation'}>{t('Interpréter les résultats','Interpret the results')} →</a>{/if}
+        </nav>
+      </section>
+    {/each}
+  </section>
 
   <section>
     <h2>{t('3. Comment lire les figures et statistiques','3. How to interpret figures and statistics')}</h2>
@@ -108,6 +173,24 @@
 </div>
 
 <style>
+  .workspace{border-top:1px solid var(--hairline);padding-top:2rem}
+  .workspace-intro{max-width:var(--measure)}
+  .mechanism-map ol{list-style:none;padding:0;margin:1.2rem 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:.5rem}
+  .mechanism-map a{display:flex;align-items:center;min-width:0;overflow-wrap:anywhere;gap:.65rem;min-height:56px;padding:.65rem;border:1px solid var(--border-subtle);border-radius:var(--radius);background:var(--bg-tertiary);color:var(--text-primary);text-decoration:none}
+  .mechanism-map a[aria-current=step]{border-color:var(--accent-pk);box-shadow:inset 3px 0 var(--accent-pk)}
+  .mechanism-map a:hover{background:var(--bg-secondary)}.mechanism-map small{display:block;color:var(--text-secondary);font-size:var(--text-sm)}
+  .step-index{display:grid;place-items:center;flex:none;width:2rem;height:2rem;border:1px solid var(--border-strong);border-radius:var(--radius);font:600 var(--text-sm) var(--font-mono)}
+  .workspace-progress{display:flex;justify-content:space-between;flex-wrap:wrap;gap:.5rem;font-size:var(--text-sm);color:var(--text-secondary);border-bottom:1px solid var(--hairline);padding:.5rem 0}
+  .mechanism-panel{margin-top:1rem;scroll-margin-top:calc(var(--header-h) + 1rem);min-width:0;outline-offset:4px}
+  .mechanism-panel[hidden]{display:none}
+  .panel-intro{margin:0 0 1rem;max-width:var(--measure)}.panel-intro h3{font-size:var(--text-xl);font-family:var(--font-heading)}
+  .step-actions{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.75rem;margin-top:1.25rem}.step-actions a{min-height:44px;padding:.7rem;display:inline-flex;align-items:center}
+  .workspace :global(section[data-testid$="-teaching"]){background:var(--bg-tertiary);padding:clamp(.65rem,2vw,1.25rem);gap:var(--space-3);overflow-wrap:anywhere}
+  .workspace :global(section[data-testid$="-teaching"] input[type=range]){min-height:44px;background:linear-gradient(var(--border-strong),var(--border-strong)) center / 100% 3px no-repeat}
+  .workspace :global(section[data-testid$="-teaching"] label:has(input[type=checkbox])){cursor:pointer}
+  .workspace :global(section[data-testid$="-teaching"] table){table-layout:fixed}
+  .workspace :global(section[data-testid$="-teaching"] th),.workspace :global(section[data-testid$="-teaching"] td){overflow-wrap:anywhere}
+  @media(max-width:480px){.mechanism-map ol{grid-template-columns:repeat(2,minmax(0,1fr));gap:.4rem}.mechanism-map a{padding:.45rem;gap:.35rem;align-items:flex-start}.step-index{width:1.4rem;height:1.4rem}.mechanism-map small{font-size:.75rem}.step-actions a{width:100%;justify-content:center;text-align:center}}
   .learn{max-width:1060px;margin:auto;padding:2rem 1rem 4rem;line-height:1.6}
   .intro,.lesson,.grid article{border:1px solid var(--border-subtle,#d1d9e5);border-radius:5px;background:var(--bg-tertiary);padding:1rem}
   .intro{padding:1.5rem}.eyebrow{font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:.85rem}
