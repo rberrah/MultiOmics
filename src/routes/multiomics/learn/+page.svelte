@@ -2,6 +2,7 @@
   import { resolve } from '$app/paths';
   import { language } from '#lib/stores/language.js';
   import PcaTeaching from '#lib/components/PcaTeaching.svelte';
+  import PlsTeaching from '#lib/components/PlsTeaching.svelte';
   /** @param {string} fr @param {string} en */
   const t = (fr,en) => $language === 'en' ? en : fr;
   const lessons = [
@@ -73,6 +74,8 @@
   </section>
 
   <section id="pca-mechanism"><h2>{t('Comprendre le mécanisme de l’ACP','Understand how PCA works')}</h2><PcaTeaching/></section>
+
+  <section id="pls-mechanism"><h2>{t('De l’ACP à la PLS','From PCA to PLS')}</h2><PlsTeaching/></section>
 
   <section>
     <h2>{t('3. Comment lire les figures et statistiques','3. How to interpret figures and statistics')}</h2>

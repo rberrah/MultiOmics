@@ -36,3 +36,21 @@ test('PCA mechanism: scale, standardize, optimize, switch locale', async ({page}
  await expect(lab.getByRole('heading',{name:'ACP : de la matrice aux composantes'})).toBeVisible();
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
 });
+
+
+test('PLS mechanism: target covariance, scale and optimum', async ({page})=>{
+ await page.setViewportSize({width:320,height:900});
+ await page.goto('/multiomics/learn/?lang=en#pls-mechanism');
+ const lab=page.getByTestId('pls-teaching');
+ await expect(lab.getByTestId('pca-cov')).toHaveText('0');
+ await lab.getByRole('button',{name:'Align with PLS'}).click();
+ await expect(lab.getByTestId('pls-cov')).toHaveText(await lab.getByTestId('pls-max').textContent()??'');
+ await lab.getByTestId('pls-mix').fill('1');
+ await expect(lab.getByTestId('pca-cov')).not.toHaveText('0');
+ await lab.getByTestId('pls-standardized').check();
+ await expect(lab.getByTestId('pca-cov')).toHaveCount(0);
+ const m=await lab.getByTestId('pls-max').textContent();
+ await lab.getByTestId('pls-scale').fill('5');
+ await expect(lab.getByTestId('pls-max')).toHaveText(m??'');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=window.innerWidth+1)).toBeTruthy();
+});
