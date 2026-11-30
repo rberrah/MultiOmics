@@ -161,7 +161,7 @@ const mechanismIds=['pca-mechanism','pls-mechanism','sparse-pls-mechanism','diab
 for(const [i,id] of mechanismIds.entries())for(const width of [320,1440])test('Mechanism accessibility '+id+' '+width,async({page},testInfo)=>{
  test.setTimeout(120000);
  await page.setViewportSize({width,height:900});
- for(const lang of ['fr','en'])for(const theme of ['light','dark']){
+ for(const lang of ['fr','en'])for(const theme of /** @type {const} */ (['light','dark'])){
   await page.emulateMedia({colorScheme:theme});
   await page.goto('/multiomics/learn/?lang='+lang+'#'+id);
   await page.evaluate(mode=>localStorage.setItem('pk-theme',mode),theme);
