@@ -149,10 +149,12 @@ test('Guided mechanism workspace: one visible lab, preserved state, keyboard and
  await workspace.getByTestId('mechanism-step-5').click();
  await expect(workspace.getByTestId('mechanism-step-5')).toHaveAttribute('aria-current','step');
  await expect(workspace.getByTestId('mechanism-progress')).toHaveText('Step 6 / 6');
+ await expect(workspace.getByTestId('mechanism-step-5')).toHaveAttribute('href','#nutrimouse-native-evidence');
  await expect(workspace.locator('.mechanism-panel:visible')).toHaveCount(1);
  await page.reload();
  await expect(page.getByTestId('mechanism-panel-5')).toBeVisible();
  await expect(workspace.locator('.mechanism-panel:visible')).toHaveCount(1);
+ await expect(workspace.locator('.workspace-progress')).toContainText('1 / 6 stages visited');
 });
 
 const mechanismIds=['pca-mechanism','pls-mechanism','sparse-pls-mechanism','diablo-mechanism','mofa-mechanism','nutrimouse-native-evidence'];

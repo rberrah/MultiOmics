@@ -1,7 +1,7 @@
 <script>
   import { resolve } from '$app/paths';
   import { onMount, tick } from 'svelte';
-  import { afterNavigate } from '$app/navigation';
+  import { afterNavigate, pushState } from '$app/navigation';
   import { language } from '#lib/stores/language.js';
   import PcaTeaching from '#lib/components/PcaTeaching.svelte';
   import PlsTeaching from '#lib/components/PlsTeaching.svelte';
@@ -20,7 +20,8 @@
     {id:'nutrimouse-native-evidence',fr:'Nutrimouse',en:'Nutrimouse',goalFr:'Résultats natifs',goalEn:'Native results',taskFr:'Confrontez les conclusions aux comparateurs mono-omiques et aux contrôles négatifs.',taskEn:'Challenge conclusions using single-omic comparators and negative controls.'}
   ];
   let active=0;
-  let visited=[0];
+  /** @type {number[]} */
+  let visited=[];
   /** @param {number} index */
   function selectStep(index){
     active=index;
@@ -28,6 +29,7 @@
   }
   async function syncHash(){
     const index=steps.findIndex(s=>'#'+s.id===window.location.hash);
+    if(!window.location.hash){selectStep(0);return;}
     if(index>=0){
       selectStep(index);
       await tick();
@@ -42,7 +44,7 @@
     selectStep(index);
     await tick();
     const id=steps[index].id;
-    if(location.hash!=='#'+id)history.pushState(history.state,'','#'+id);
+    if(location.hash!=='#'+id)pushState('#'+id,{});
     const target=document.getElementById(id);
     target?.focus({preventScroll:true});
     target?.scrollIntoView({block:'start'});
@@ -174,7 +176,7 @@
   .workspace{border-top:1px solid var(--hairline);padding-top:2rem}
   .workspace-intro{max-width:var(--measure)}
   .mechanism-map ol{list-style:none;padding:0;margin:1.2rem 0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:.5rem}
-  .mechanism-map a{display:flex;align-items:center;gap:.65rem;min-height:56px;padding:.65rem;border:1px solid var(--border-subtle);border-radius:var(--radius);background:var(--bg-tertiary);color:var(--text-primary);text-decoration:none}
+  .mechanism-map a{display:flex;align-items:center;min-width:0;overflow-wrap:anywhere;gap:.65rem;min-height:56px;padding:.65rem;border:1px solid var(--border-subtle);border-radius:var(--radius);background:var(--bg-tertiary);color:var(--text-primary);text-decoration:none}
   .mechanism-map a[aria-current=step]{border-color:var(--accent-pk);box-shadow:inset 3px 0 var(--accent-pk)}
   .mechanism-map a:hover{background:var(--bg-secondary)}.mechanism-map small{display:block;color:var(--text-secondary);font-size:var(--text-sm)}
   .step-index{display:grid;place-items:center;flex:none;width:2rem;height:2rem;border:1px solid var(--border-strong);border-radius:var(--radius);font:600 var(--text-sm) var(--font-mono)}
@@ -184,7 +186,7 @@
   .panel-intro{margin:0 0 1rem;max-width:var(--measure)}.panel-intro h3{font-size:var(--text-xl);font-family:var(--font-heading)}
   .step-actions{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.75rem;margin-top:1.25rem}.step-actions a{min-height:44px;padding:.7rem;display:inline-flex;align-items:center}
   .workspace :global(section[data-testid$="-teaching"]){background:var(--bg-tertiary);padding:clamp(.65rem,2vw,1.25rem);gap:var(--space-3);overflow-wrap:anywhere}
-  .workspace :global(section[data-testid$="-teaching"] input[type=range]){min-height:44px}
+  .workspace :global(section[data-testid$="-teaching"] input[type=range]){min-height:44px;background:linear-gradient(var(--border-strong),var(--border-strong)) center / 100% 3px no-repeat}
   .workspace :global(section[data-testid$="-teaching"] label:has(input[type=checkbox])){cursor:pointer}
   .workspace :global(section[data-testid$="-teaching"] table){table-layout:fixed}
   .workspace :global(section[data-testid$="-teaching"] th),.workspace :global(section[data-testid$="-teaching"] td){overflow-wrap:anywhere}
