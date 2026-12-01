@@ -33,3 +33,21 @@ export function restoreNutri(raw){
 }
 /** @param {ReturnType<typeof restoreNutri>} s */
 export function nutriNext(s){return s.step===1&&!s.paired||s.step===2&&s.split!=='animal'||s.step>=5?s:{...s,step:s.step+1}}
+
+/** Explain why the two frozen, loss-matched comparisons can disagree.
+ * For RMSE the plotted contributions are squared errors, whose average is MSE.
+ * No individual contribution is a confidence interval; no model is refitted.
+ * @param {ReturnType<typeof fitNutrimouse>['test']} rows
+ * @param {'mae'|'rmse'} metric
+ */
+export function nutriLossBreakdown(rows,metric){
+ if(!['mae','rmse'].includes(metric)||!rows.length||rows.some(p=>![p.id,p.y,p.pred,p.median,p.baseline].every(Number.isFinite)))throw new Error('Invalid heldout loss comparison');
+ const points=rows.map(p=>{
+  const reference=metric==='mae'?Math.abs(p.y-p.median):(p.y-p.baseline)**2;
+  const model=metric==='mae'?Math.abs(p.y-p.pred):(p.y-p.pred)**2;
+  return {id:p.id,reference,model,delta:model-reference};
+ });
+ const reference=mean(points.map(p=>p.reference)),model=mean(points.map(p=>p.model));
+ const transform=(/** @type {number} */ x)=>metric==='rmse'?Math.sqrt(x):x;
+ return {points,reference:transform(reference),model:transform(model),meanLossDelta:model-reference,delta:transform(model)-transform(reference),improved:points.filter(p=>p.delta<0).length,worse:points.filter(p=>p.delta>0).length,tied:points.filter(p=>p.delta===0).length,scale:Math.max(...points.map(p=>Math.abs(p.delta)),1e-12)};
+}

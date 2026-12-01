@@ -2,11 +2,14 @@
  import {onMount} from 'svelte';
  import {language} from '#lib/stores/language.js';
  import data from '#lib/multiomics/public-game-evidence/measurements.json';
- import {fitNutrimouse,restoreNutri,nutriNext} from '#lib/multiomics/nutrimouse-case.js';
+ import {fitNutrimouse,restoreNutri,nutriNext,nutriLossBreakdown} from '#lib/multiomics/nutrimouse-case.js';
  $: t=$language==='en'?(/** @type {string} */ fr,/** @type {string} */ en)=>en:(/** @type {string} */ fr,/** @type {string} */ en)=>fr;
  const result=fitNutrimouse(data.nutrimousePoints,data.heldoutScores.map(p=>p[0]));
  const steps=[['Question et mesures','Question and measurements'],['Apparier les couches','Match the layers'],['Geler la validation','Lock the validation'],['Ajuster sur apprentissage','Fit on training'],['Évaluer sur test','Evaluate on holdout'],['Rapport scientifique','Scientific report']];
  let state=restoreNutri(null),ready=false;
+ /** @type {'mae'|'rmse'} */
+ let lossMode='mae';
+ $: loss=nutriLossBreakdown(result.test,lossMode);
  $: fmt=new Intl.NumberFormat($language==='en'?'en-US':'fr-FR',{maximumFractionDigits:3});
  $: nextState=nutriNext(state);
  onMount(()=>{try{state=restoreNutri(JSON.parse(localStorage.getItem('mo-nutrimouse-case-v1')||'null'))}catch{state=restoreNutri(null)}ready=true});
@@ -43,6 +46,31 @@
  <p>{t('MAE test principale, médiane / OLS','Primary holdout MAE, median / OLS')}: <strong data-testid="nutri-baseline">{fmt.format(result.primaryTest.baseline)}</strong> / <strong data-testid="nutri-model">{fmt.format(result.testMAE.model)}</strong> {t('points de pourcentage','percentage points')}.</p>
  <p>{t('MAE test face à la moyenne (comparaison secondaire, référence non optimale pour MAE)','Holdout MAE against the mean (secondary comparison, not the optimal constant for MAE)')}: {fmt.format(result.testMAE.baseline)} / {fmt.format(result.testMAE.model)}.</p>
  <p>{t('RMSE test, moyenne / OLS','Holdout RMSE, mean / OLS')}: <span data-testid="nutri-rmse-baseline">{fmt.format(result.rmseTest.baseline)}</span> / <span data-testid="nutri-rmse-model">{fmt.format(result.rmseTest.model)}</span>.</p>
+ <section class="loss-workspace" data-testid="nutri-loss-workspace">
+  <h4>{t('Pourquoi la conclusion change-t-elle ?','Why does the conclusion change?')}</h4>
+  <p>{t('Les mêmes dix animaux, les mêmes prédictions OLS. Seules la perte et la référence appropriée changent dans cette exploration secondaire. Le critère principal reste la MAE face à la médiane.','Same ten mice, same OLS predictions. Only the loss and its matching baseline change in this secondary exploration. The primary criterion remains MAE against the median.')}</p>
+  <div class="actions"><button data-testid="nutri-loss-mae" aria-pressed={lossMode==='mae'} onclick={()=>lossMode='mae'}>{t('MAE · médiane','MAE · median')}</button><button data-testid="nutri-loss-rmse" aria-pressed={lossMode==='rmse'} onclick={()=>lossMode='rmse'}>{t('RMSE · moyenne','RMSE · mean')}</button></div>
+  <div class="loss-summary" aria-live="polite">
+   <div><span>{t('Référence','Baseline')}</span><strong>{fmt.format(loss.reference)}</strong></div>
+   <div><span>OLS</span><strong>{fmt.format(loss.model)}</strong></div>
+   <div><span>Δ{lossMode==='mae'?'MAE':'RMSE'}</span><strong data-testid="nutri-loss-delta">{fmt.format(loss.delta)}</strong></div>
+  </div>
+  <figure>
+   <svg viewBox="0 0 420 290" role="img" aria-label={lossMode==='mae'?t('Différences individuelles d’erreur absolue, OLS moins médiane','Individual absolute-error differences, OLS minus median'):t('Différences individuelles d’erreur carrée, OLS moins moyenne','Individual squared-error differences, OLS minus mean')}>
+    <line x1="220" x2="220" y1="24" y2="250" stroke="currentColor" stroke-dasharray="3 3"/>
+    <text x="74" y="13">{t('OLS meilleur','OLS better')}</text><text x="370" y="13" text-anchor="end">{t('OLS moins bon','OLS worse')}</text>
+    {#each loss.points as p,i}
+     <text x="52" y={38+i*22} text-anchor="end">{p.id}</text>
+     <rect data-loss-row={p.id} x={220+Math.min(0,142*p.delta/loss.scale)} y={27+i*22} width={Math.max(0,142*Math.abs(p.delta)/loss.scale)} height="13" class:better={p.delta<0} class:worse={p.delta>0}/>
+    {/each}
+    <text x="78" y="268" text-anchor="middle">{fmt.format(-loss.scale)}</text><text x="220" y="268" text-anchor="middle">0</text><text x="362" y="268" text-anchor="middle">{fmt.format(loss.scale)}</text>
+    <text x="220" y="285" text-anchor="middle">{lossMode==='mae'?'ΔAE (pp)':'ΔSE (pp²)'}</text>
+   </svg>
+   <figcaption>{lossMode==='mae'?t('Une barre = différence d’erreur absolue pour un animal. La moyenne des barres est ΔMAE.','One bar = absolute-error difference for one mouse. The mean bar value is ΔMAE.'):t('Une barre = différence d’erreur carrée. La moyenne des barres est ΔMSE, pas ΔRMSE ; la racine est prise après agrégation.','One bar = squared-error difference. The mean bar value is ΔMSE, not ΔRMSE; take the square root after aggregation.')}</figcaption>
+  </figure>
+  <p role="status">{t('Animaux avec erreur réduite / augmentée / inchangée','Mice with reduced / increased / unchanged error')}: {loss.improved} / {loss.worse} / {loss.tied}. {t('Compter les améliorations ne suffit pas : leur amplitude détermine aussi la perte moyenne.','Counting improvements is insufficient: their magnitude also determines average loss.')}</p>
+  <details><summary>{t('Valeurs numériques des barres','Numerical bar values')}</summary><div class="table-wrap" role="region" tabindex="0" aria-label={t('Contributions individuelles','Individual contributions')}><table><thead><tr><th scope="col">{t('Animal','Mouse')}</th><th scope="col">{t('Référence','Baseline')}</th><th scope="col">OLS</th><th scope="col">Δ</th></tr></thead><tbody>{#each loss.points as p}<tr><th scope="row">{p.id}</th><td>{fmt.format(p.reference)}</td><td>{fmt.format(p.model)}</td><td>{fmt.format(p.delta)}</td></tr>{/each}</tbody></table></div></details>
+ </section>
  <p>{t('La conclusion dépend de la perte et du comparateur. Ne choisissez pas le critère après avoir vu les résultats.','The conclusion depends on the loss and comparator. Do not select the criterion after seeing results.')}</p>
  <p>{t('Sensibilité descriptive : retirer tour à tour un animal de l’évaluation, sans réajuster, donne une plage de ΔMAE','Descriptive sensitivity: omit one test mouse at a time, without refitting, yielding a ΔMAE range')}: [{fmt.format(result.primaryOmitRange[0])}; {fmt.format(result.primaryOmitRange[1])}]. {t('Ce n’est pas un intervalle de confiance.','This is not a confidence interval.')}</p>
  {:else}
@@ -55,4 +83,6 @@
 </section>
 <style>
 .case{border:1px solid var(--border-strong);padding:clamp(.8rem,3vw,2rem);border-radius:8px;display:grid;gap:1rem;min-width:0;max-width:980px;background:var(--bg-secondary)}.eyebrow{font-size:.75rem;letter-spacing:.06em;color:var(--text-secondary)}.map{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:.5rem}.map li{padding:.75rem;border:1px solid var(--border-strong);border-radius:5px}.current{border:2px solid var(--accent-pk)!important}.done{background:var(--bg-tertiary)}.actions{display:flex;flex-wrap:wrap;gap:.6rem}button{font:inherit;padding:.65rem 1rem;min-height:44px;background:var(--bg-primary);color:var(--text-primary);border:1px solid var(--border-strong);border-radius:5px;cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}button[aria-pressed=true]{border:2px solid var(--accent-pk)}button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid var(--accent-pk);outline-offset:3px}.choice{display:flex;gap:.6rem;align-items:center;min-height:44px}.choice input{width:24px;height:24px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:.5rem;text-align:left;border-bottom:1px solid var(--border-strong);overflow-wrap:anywhere}.table-wrap{overflow:auto;max-width:100%}.report{border-left:4px solid var(--accent-pk);padding:1rem;background:var(--bg-primary)}figure{margin:0;max-width:650px}svg{display:block;width:100%;height:auto;color:var(--text-primary)}svg text{font-size:11px;fill:currentColor}.dot{fill:var(--accent-pk)}.model{stroke:var(--accent-pk);stroke-width:2} .baseline{stroke:currentColor;stroke-width:1.5;stroke-dasharray:6 4}.median{stroke:currentColor;stroke-width:1.5;stroke-dasharray:2 3}figcaption{font-size:.875rem}
+
+.loss-workspace{border:1px solid var(--border-strong);padding:clamp(.65rem,2vw,1.25rem);border-radius:8px;display:grid;gap:.65rem;min-width:0;background:var(--bg-primary)}.loss-workspace h4,.loss-workspace p{margin:0}.loss-summary{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,90px),1fr));gap:.5rem}.loss-summary>div{border:1px solid var(--border-strong);padding:.55rem;border-radius:4px;display:grid;gap:.2rem}.loss-summary span{font-size:.8rem}.loss-summary strong{font-variant-numeric:tabular-nums;font-size:1.15rem}.loss-workspace summary{min-height:44px;display:list-item;padding:.65rem 0;cursor:pointer}.better{fill:var(--accent-pk)}.worse{fill:var(--text-secondary)}
 </style>
