@@ -136,7 +136,13 @@ test('Nutrimouse connects measured pairs, frozen fit and held-out report',async(
  await page.getByTestId('nutri-loss-mae').click();await expect(page.getByTestId('nutri-loss-delta')).toHaveText('0.063');
  await page.setViewportSize({width:320,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(2);
  await next.click();await expect(page.getByTestId('nutri-delta')).toHaveText('0.063');
+ // At 320px the shared language controls are inside the mobile menu.
+ const menu=page.getByTestId('nav-toggle');await expect(menu).toBeVisible();
+ if(await menu.getAttribute('aria-expanded')!=='true')await menu.click();
+ await expect(menu).toHaveAttribute('aria-expanded','true');
+ await expect(page.getByTestId('language-toggle')).toBeVisible();
  await page.getByTestId('language-toggle').getByRole('button',{name:'FR',exact:true}).click();
+ await expect(page.locator('html')).toHaveAttribute('lang','fr');
  await expect(page.getByTestId('nutri-stage')).toHaveText('Rapport scientifique');
  await page.reload();await page.getByRole('button',{name:'Étude Nutrimouse complète'}).click();await expect(page.getByTestId('nutri-stage')).toHaveText('Rapport scientifique');
 });
