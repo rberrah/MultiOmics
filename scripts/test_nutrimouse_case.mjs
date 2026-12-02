@@ -17,3 +17,16 @@ assert.ok(m.primaryDelta>0&&m.delta<0);assert.ok(m.rmseTest.model<m.rmseTest.bas
 for(const c of [-10,-1,0,.1,.4,.435,.5,1,10])assert.ok(m.primaryTrain.baseline<=m.train.reduce((s,p)=>s+Math.abs(p.y-c),0)/30+1e-12);
 let s=nutriNext(restoreNutri(null));assert.equal(s.step,1);assert.equal(nutriNext(s).step,1);s=nutriNext({...s,paired:true});assert.equal(s.step,2);assert.equal(nutriNext({...s,split:'all'}).step,2);s=nutriNext({...s,split:'animal'});assert.equal(s.step,3);assert.equal(restoreNutri({step:5,paired:true,split:'all'}).step,2);assert.equal(restoreNutri({step:5,paired:false,split:'animal'}).step,1);assert.equal(nutriNext(nutriNext(s)).step,5);
 console.log('Nutrimouse fit and leakage checks passed');
+
+import {nutriLossBreakdown} from '../src/lib/multiomics/nutrimouse-case.js';
+const ae=nutriLossBreakdown(m.test,'mae'),se=nutriLossBreakdown(m.test,'rmse');
+near(ae.reference,m.primaryTest.baseline);near(ae.model,m.primaryTest.model);near(ae.delta,m.primaryDelta);near(ae.meanLossDelta,m.primaryDelta);
+near(se.reference,m.rmseTest.baseline);near(se.model,m.rmseTest.model);near(se.delta,m.rmseTest.model-m.rmseTest.baseline);
+near(se.meanLossDelta,m.rmseTest.model**2-m.rmseTest.baseline**2);assert.ok(Math.abs(se.meanLossDelta-se.delta)>1e-6);
+for(const v of [ae,se]){
+ assert.equal(v.points.length,10);assert.equal(v.improved+v.worse+v.tied,10);
+ for(const p of v.points){assert.ok(ids.includes(p.id));near(p.delta,p.model-p.reference);assert.ok(Math.abs(p.delta)<=v.scale);}
+}
+assert.ok(ae.delta>0&&se.delta<0);
+assert.throws(()=>nutriLossBreakdown([], 'mae'));assert.throws(()=>nutriLossBreakdown(m.test,'invalid'));
+console.log('Nutrimouse paired loss explanations match frozen endpoints');
