@@ -292,3 +292,30 @@ for(const [width,lang,theme] of airwayEvidenceConfigs){
   await expect(c.locator('textarea')).not.toHaveValue('');
  });
 }
+
+for(const [width,lang,theme] of airwayEvidenceConfigs){
+ test(`Nutrimouse native multivariate replay ${width} ${lang} ${theme}`,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  await page.addInitScript(({theme})=>{localStorage.setItem('pk-theme',theme);localStorage.setItem('mo-nutrimouse-case-v2',JSON.stringify({step:5,hypothesis:'added',join:'id',split:'animal',prediction:'improve',conclusion:'MAE and RMSE disagree.'}));},{theme});
+  await page.goto('/multiomics/game/?lang='+lang+'&case=nutrimouse');
+  await page.getByTestId('nutri-open-integration').click();
+  const c=page.getByTestId('nutri-integration');
+  /** @param {string} name */
+  const capture=async name=>{
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(2);
+   await c.screenshot({path:`test-results/nutrimouse-pilot/${width}-${lang}-${theme}-native-${name}.png`,style:'[data-testid="site-header"] { visibility: hidden !important; }'});
+  };
+  await expect(page.getByTestId('nutri-d-ber')).toHaveCount(0);await capture('01-predict');
+  await page.getByTestId('nutri-d-predict-gain').click();await page.getByTestId('nutri-d-lock').click();
+  await page.getByTestId('nutri-d-arm-rna').click();await expect(page.getByTestId('nutri-d-ber')).toHaveText('5 %');
+  await page.getByTestId('nutri-d-arm-lipid').click();await expect(page.getByTestId('nutri-integration-next')).toBeDisabled();
+  await page.getByTestId('nutri-d-arm-broken').click();await expect(page.getByTestId('nutri-d-ber')).toHaveText('10 %');await expect(page.getByTestId('nutri-d-delta')).toHaveText('5 pp');
+  await capture('02-ablation');await page.getByTestId('nutri-integration-next').click();
+  await expect(page.getByTestId('nutri-m-geno')).toHaveCount(0);await capture('03-mofa-predict');
+  await page.getByTestId('nutri-m-predict-vanish').click();await page.getByTestId('nutri-m-lock').click();
+  await page.getByTestId('nutri-m-arm-broken').click();await expect(page.getByTestId('nutri-m-geno')).toHaveText(lang==='fr'?'55,68 %':'55.68 %');await capture('04-broken');
+  await page.getByTestId('nutri-m-arm-scaled').click();await expect(page.getByTestId('nutri-m-geno')).toHaveText(lang==='fr'?'93,59 %':'93.59 %');await capture('05-scaled');
+  await page.getByTestId('nutri-integration-next').click();await c.locator('details summary').click();await expect(c).toContainText(lang==='fr'?'Rédigez d’abord':'Draft your synthesis first');
+  await page.getByTestId('nutri-integration-conclusion').fill('No robust synergy; independent cohort.');await capture('06-synthesis');
+ });
+}

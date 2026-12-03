@@ -40,3 +40,18 @@ for(const v of [ae,se]){
 assert.ok(ae.delta>0&&se.delta<0);
 assert.throws(()=>nutriLossBreakdown([], 'mae'));assert.throws(()=>nutriLossBreakdown(m.test,'invalid'));
 console.log('Nutrimouse paired loss explanations match frozen endpoints');
+
+import {diabloArms,mofaScenarios,compareDiablo,compareMofa,restoreIntegration} from '../src/lib/multiomics/nutrimouse-integration.js';
+assert.equal(diabloArms.length,6);assert.equal(mofaScenarios.length,3);
+near(compareDiablo('rna').delta,0);near(compareDiablo('lipid').delta,0);near(compareDiablo('broken').delta,5);
+near(compareDiablo('null').candidate.ber,.5563);near(compareDiablo('diet').candidate.ber,.65);
+near(compareMofa('paired').candidate.geno,.5313);near(compareMofa('broken').candidate.diet,.5032);
+near(compareMofa('broken').deltaGeno,.0255);near(compareMofa('broken').deltaDiet,-.1814);
+near(compareMofa('scaled').deltaGeno,.4046);near(compareMofa('scaled').deltaDiet,.0076);
+assert.throws(()=>compareDiablo('fake'));assert.throws(()=>compareMofa('fake'));
+assert.equal(restoreIntegration({step:2}).step,0);
+const validD={step:2,diabloPrediction:'gain',dLocked:true,diabloSeen:['rna','lipid','broken']};
+assert.equal(restoreIntegration(validD).step,1);
+assert.equal(restoreIntegration({...validD,mofaPrediction:'vanish',mLocked:true,mofaSeen:['broken','scaled']}).step,2);
+assert.equal(restoreIntegration({...validD,diabloSeen:['rna','broken']}).step,0);
+console.log('Nutrimouse native integration replay and progression contracts passed');
