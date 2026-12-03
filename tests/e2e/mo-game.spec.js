@@ -173,12 +173,15 @@ test('Nutrimouse connects measured pairs, frozen fit and held-out report',async(
  await page.reload();await page.getByRole('button',{name:'Étude Nutrimouse complète'}).click();await expect(page.getByTestId('nutri-stage')).toHaveText('Rapport scientifique');
 });
 
-for(const [width,lang,theme] of [[320,'fr','dark'],[390,'en','light'],[1280,'en','dark'],[1280,'fr','light']]){
+/** @type {[number, string, string][]} */
+const airwayEvidenceConfigs=[[320,'fr','dark'],[390,'en','light'],[1280,'en','dark'],[1280,'fr','light']];
+for(const [width,lang,theme] of airwayEvidenceConfigs){
  test(`Airway interaction evidence ${width} ${lang} ${theme}`,async({page})=>{
   await page.setViewportSize({width,height:900});
   await page.addInitScript(theme=>localStorage.setItem('pk-theme',theme),theme);
   await page.goto('/multiomics/game/?lang='+lang);
   const c=page.getByTestId('airway-case'),next=page.getByTestId('airway-next');
+  /** @param {string} name */
   const screenshot=async name=>{expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(2);await c.screenshot({path:`test-results/airway-pilot/${width}-${lang}-${theme}-${name}.png`});};
   await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
   await screenshot('01-mission');
