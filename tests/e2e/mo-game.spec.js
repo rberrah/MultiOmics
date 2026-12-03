@@ -150,11 +150,12 @@ test('Nutrimouse connects measured pairs, frozen fit and held-out report',async(
  await page.goto('/multiomics/game/?lang=en');
  await page.getByRole('button',{name:'Full Nutrimouse study'}).click();
  const next=page.getByTestId('nutri-next');
- await next.click();await expect(next).toBeDisabled();
- await page.locator('[data-testid="nutrimouse-case"] input[type="checkbox"]').check();
- await next.click();await page.getByTestId('nutri-leak').click();await expect(next).toBeDisabled();
- await page.getByTestId('nutri-split').click();await next.click();await expect(page.getByTestId('nutri-stage')).toHaveText('Fit on training');
- await next.click();await expect(page.getByTestId('nutri-baseline')).toHaveText('0.497');await expect(page.getByTestId('nutri-model')).toHaveText('0.56');await expect(page.getByTestId('nutri-rmse-baseline')).toHaveText('0.907');await expect(page.getByTestId('nutri-rmse-model')).toHaveText('0.785');
+ await expect(next).toBeDisabled();await page.getByRole('button',{name:'Added predictive information',exact:true}).click();await next.click();await expect(next).toBeDisabled();
+ await page.getByTestId('nutri-position').click();await expect(page.getByTestId('nutri-join-matches')).toHaveText('0/30');await expect(next).toBeDisabled();const wrongR=await page.getByTestId('nutri-join-r').innerText();
+ await page.getByTestId('nutri-id').click();await expect(page.getByTestId('nutri-join-matches')).toHaveText('30/30');await expect(page.getByTestId('nutri-join-r')).not.toHaveText(wrongR);
+ await next.click();await page.getByTestId('nutri-leak').click();await expect(next).toBeDisabled();await expect(page.getByTestId('nutri-scale-n')).toHaveText('40');
+ await page.getByTestId('nutri-split').click();await expect(page.getByTestId('nutri-scale-n')).toHaveText('30');await next.click();await expect(page.getByTestId('nutri-stage')).toHaveText('Fit on training');
+ await expect(next).toBeDisabled();await expect(page.getByTestId('nutri-model')).toHaveCount(0);await page.getByTestId('nutri-predict-improve').click();await next.click();await expect(page.getByTestId('nutri-baseline')).toHaveText('0.497');await expect(page.getByTestId('nutri-model')).toHaveText('0.56');await expect(page.getByTestId('nutri-prediction-feedback')).toContainText('differs');await expect(page.getByTestId('nutri-rmse-baseline')).toHaveText('0.907');await expect(page.getByTestId('nutri-rmse-model')).toHaveText('0.785');
  await expect(page.getByTestId('nutri-loss-workspace')).toBeVisible();
  await expect(page.getByTestId('nutri-loss-delta')).toHaveText('0.063');await expect(page.locator('[data-loss-row]')).toHaveCount(10);
  await page.getByTestId('nutri-loss-rmse').click();await expect(page.getByTestId('nutri-loss-delta')).toHaveText('-0.122');

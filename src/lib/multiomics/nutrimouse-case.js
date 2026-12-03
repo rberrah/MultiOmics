@@ -24,16 +24,43 @@ export function fitNutrimouse(points,testIds){
   const omit=te.map((p,i)=>{const m=metrics(te.filter((_,j)=>i!==j));return m.model-m.baseline});
   return {mx,my,median,primaryTrain,primaryTest,rmseTrain,rmseTest,primaryDelta:primaryTest.model-primaryTest.baseline,primaryOmitRange:[Math.min(...primaryOmit),Math.max(...primaryOmit)],sd,slope,intercept,train:tr,test:te,trainMAE:a,testMAE:b,delta:b.model-b.baseline,omitRange:[Math.min(...omit),Math.max(...omit)]};
 }
+/** Training-only comparison: position joins intentionally rotate actual measured predictor rows.
+ * This is a fictional ordering error; no invented biological values and no heldout response accessed.
+ * @param {number[][]} points @param {number[]} testIds @param {'id'|'position'} join
+ */
+export function nutriJoinAudit(points,testIds,join){
+ const held=new Set(testIds),train=points.filter(p=>!held.has(p[0]));
+ if(train.length!==30||!['id','position'].includes(join))throw new Error('Invalid teaching join');
+ const rows=train.map((p,i)=>{const a=train[join==='position'?(i+1)%train.length:i];return {id:p[0],sourceId:a[0],x:a[1],y:p[2]}});
+ const mx=mean(rows.map(p=>p.x)),my=mean(rows.map(p=>p.y));
+ const xx=rows.reduce((s,p)=>s+(p.x-mx)**2,0),yy=rows.reduce((s,p)=>s+(p.y-my)**2,0),xy=rows.reduce((s,p)=>s+(p.x-mx)*(p.y-my),0);
+ if(!(xx>0&&yy>0))throw new Error('Zero variance');
+ return {rows,matches:rows.filter(p=>p.id===p.sourceId).length,correlation:xy/Math.sqrt(xx*yy),slope:xy/xx};
+}
+/** Predictor-only standardization audit: global preprocessing consumes test predictors, never test responses.
+ * @param {number[][]} points @param {number[]} testIds @param {'animal'|'all'} scope
+ */
+export function nutriScaleAudit(points,testIds,scope){
+ if(!['animal','all'].includes(scope))throw new Error('Invalid scope');
+ const held=new Set(testIds),xs=points.filter(p=>scope==='all'||!held.has(p[0])).map(p=>p[1]);
+ const center=mean(xs),sd=Math.sqrt(xs.reduce((s,x)=>s+(x-center)**2,0)/(xs.length-1));
+ return {n:xs.length,center,sd};
+}
 /** @param {unknown} raw */
 export function restoreNutri(raw){
  const x=raw&&typeof raw==='object'?/** @type {Record<string,unknown>} */(raw):{};
- const paired=x.paired===true,split=x.split==='animal'?'animal':x.split==='all'?'all':'';
- const step=typeof x.step==='number'&&Number.isInteger(x.step)?Math.max(0,Math.min(5,x.step)):0;
- return {paired,split,step:!paired?Math.min(step,1):split!=='animal'?Math.min(step,2):step};
+ const hypothesis=['added','none','confounded'].includes(String(x.hypothesis))?String(x.hypothesis):'';
+ const join=x.join==='id'?'id':x.join==='position'?'position':'';
+ const paired=join==='id',split=x.split==='animal'?'animal':x.split==='all'?'all':'';
+ const prediction=['improve','same','worse'].includes(String(x.prediction))?String(x.prediction):'';
+ const conclusion=typeof x.conclusion==='string'?x.conclusion.slice(0,4000):'';
+ let step=typeof x.step==='number'&&Number.isInteger(x.step)?Math.max(0,Math.min(5,x.step)):0;
+ if(!hypothesis)step=0;else if(!paired)step=Math.min(step,1);else if(split!=='animal')step=Math.min(step,2);else if(!prediction)step=Math.min(step,3);
+ return {paired,join,split,step,hypothesis,prediction,conclusion};
 }
 /** @param {ReturnType<typeof restoreNutri>} s */
-export function nutriNext(s){return s.step===1&&!s.paired||s.step===2&&s.split!=='animal'||s.step>=5?s:{...s,step:s.step+1}}
-
+export function nutriNext(s){return s.step===0&&!s.hypothesis||s.step===1&&!s.paired||s.step===2&&s.split!=='animal'||s.step===3&&!s.prediction||s.step>=5?s:{...s,step:s.step+1}}
+ 
 /** Explain why the two frozen, loss-matched comparisons can disagree.
  * For RMSE the plotted contributions are squared errors, whose average is MSE.
  * No individual contribution is a confidence interval; no model is refitted.
