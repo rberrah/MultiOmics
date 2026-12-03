@@ -265,8 +265,26 @@ for(const [width,lang,theme] of airwayEvidenceConfigs){
   await expect(page.getByTestId('nutri-loss-delta')).toHaveText(lang==='fr'?'0,063':'0.063');
   await capture('07-mae');await page.getByTestId('nutri-loss-rmse').click();
   await expect(page.getByTestId('nutri-loss-delta')).toHaveText(lang==='fr'?'-0,122':'-0.122');await capture('08-rmse');
-  await c.locator('details').filter({hasText:lang==='fr'?'Consulter les dix prédictions individuelles':'Inspect ten individual predictions'}).locator('summary').click();
-  await capture('09-individual-predictions');await advance('report');
+  const predictions=c.getByTestId('nutri-individual-predictions');
+  await predictions.locator(':scope > summary').click();
+  if(width<=600){
+   const rows=predictions.locator('.animal-record');
+   await expect(rows).toHaveCount(10);await rows.first().locator('summary').click();
+   await expect(rows.first().locator('dd')).toHaveCount(4);await expect(rows.first().locator('dd').first()).toBeVisible();
+   expect(await rows.first().locator('dl>div').evaluateAll(elements=>elements.every(el=>{
+    const dt=el.querySelector('dt')?.getBoundingClientRect(),dd=el.querySelector('dd')?.getBoundingClientRect();
+    return !!dt&&!!dd&&dt.right<=dd.left+1;
+   }))).toBe(true);
+  }else await expect(predictions.locator('tbody tr')).toHaveCount(10);
+  await capture('09-individual-predictions');
+  await predictions.locator(':scope > summary').click();
+  const losses=c.getByTestId('nutri-individual-losses');await losses.locator(':scope > summary').click();
+  if(width<=600){
+   await expect(losses.locator('.animal-record')).toHaveCount(10);
+   await losses.locator('.animal-record').first().locator('summary').click();
+   await expect(losses.locator('.animal-record').first().locator('dd').first()).toBeVisible();
+  }else await expect(losses.locator('tbody tr')).toHaveCount(10);
+  await capture('09b-individual-losses');await advance('report');
   await c.locator('.report summary').click();await expect(c.locator('.report')).toContainText(lang==='fr'?'Rédigez d’abord':'Draft your conclusion first');
   await c.locator('textarea').fill(lang==='fr'?'La MAE augmente et la RMSE diminue. Il faut une cohorte indépendante.':'MAE increases, RMSE decreases. An independent cohort is needed.');
   await capture('10-report');await page.reload();
