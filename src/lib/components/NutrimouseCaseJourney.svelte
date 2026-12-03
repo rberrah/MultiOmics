@@ -9,8 +9,8 @@
  const steps=[['Question et mesures','Question and measurements'],['Apparier les couches','Match the layers'],['Geler la validation','Lock the validation'],['Ajuster sur apprentissage','Fit on training'],['Évaluer sur test','Evaluate on holdout'],['Rapport scientifique','Scientific report']];
  let state=restoreNutri(null),ready=false;
  /** @type {HTMLHeadingElement|undefined} */ let stageHeading;
- $: audit=state.join?nutriJoinAudit(data.nutrimousePoints,ids,state.join):null;
- $: scaling=state.split?nutriScaleAudit(data.nutrimousePoints,ids,state.split):null;
+ $: audit=state.join==='id'||state.join==='position'?nutriJoinAudit(data.nutrimousePoints,ids,state.join):null;
+ $: scaling=state.split==='animal'||state.split==='all'?nutriScaleAudit(data.nutrimousePoints,ids,state.split):null;
  async function focusStage(){await tick();stageHeading?.focus({preventScroll:true});stageHeading?.scrollIntoView({block:'start',behavior:'instant'});}
  /** @type {'mae'|'rmse'} */
  let lossMode='mae';
@@ -29,7 +29,7 @@
  <p class="brief">{t('Étape','Step')} {state.step+1} / 6</p><ol class="map" aria-label={t('Étapes','Stages')}>{#each steps as step,i}<li class:current={state.step===i} class:done={state.step>i} aria-current={state.step===i?'step':undefined}><strong>{i+1}</strong> <span class="stage-label">{t(step[0],step[1])}</span></li>{/each}</ol>
  <h3 data-testid="nutri-stage" tabindex="-1" bind:this={stageHeading}>{t(steps[state.step][0],steps[state.step][1])}</h3>
  {#if state.step===0}
- <p>{t('Vous recevez deux fichiers de 40 souris : expression hépatique CYP3A11 et proportion d’acide gras C14.0. Pouvez-vous prédire le profil lipidique à partir de cette mesure transcriptomique, mieux qu’une prédiction constante ?','You receive two files from 40 mice: liver CYP3A11 expression and C14.0 fatty-acid percentage. Can this transcriptomic measurement predict the lipid trait better than a constant prediction?')}</p>
+ <p>{t('Vous recevez deux fichiers de 40 souris : expression hépatique CYP3A11 et proportion d’acide gras C14.0. Pouvez-vous prédire la proportion de C14.0 à partir de cette mesure transcriptomique, mieux qu’une prédiction constante ?','You receive two files from 40 mice: liver CYP3A11 expression and C14.0 fatty-acid percentage. Can this transcriptomic measurement predict the C14.0 percentage better than a constant prediction?')}</p>
  <p>{t('Votre hypothèse initiale :','Your initial hypothesis:')}</p>
  <div class="actions">{#each [['added','Information prédictive supplémentaire','Added predictive information'],['none','Pas de gain prédictif','No predictive gain'],['confounded','Association liée au régime ou au génotype','Association driven by diet or genotype']] as choice}<button aria-pressed={state.hypothesis===choice[0]} onclick={()=>state={...state,hypothesis:choice[0]}}>{t(choice[1],choice[2])}</button>{/each}</div>
  <details><summary>{t('Plan biologique et périmètre','Biological design and scope')}</summary><p>{t('40 souris, 120 signaux d’expression et 21 pourcentages d’acides gras ; cinq régimes, génotypes sauvage et déficient PPARα. Notre extrait utilise deux variables réelles, pas les autres covariables ni une mesure PK. Cette régression pédagogique ne reproduit pas l’analyse de Martin et al.','40 mice, 120 expression signals and 21 fatty-acid percentages; five diets, wild-type and PPARα-deficient genotypes. Our extract uses two measured variables, not the other covariates or a PK measurement. This teaching regression does not reproduce Martin et al.’s analysis.')}</p></details>

@@ -224,3 +224,53 @@ for(const [width,lang,theme] of airwayEvidenceConfigs){
   await c.locator('.report summary').click();await screenshot('09-report');
  });
 }
+
+for(const [width,lang,theme] of airwayEvidenceConfigs){
+ test(`Nutrimouse investigation evidence ${width} ${lang} ${theme}`,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  await page.addInitScript(theme=>localStorage.setItem('pk-theme',theme),theme);
+  await page.goto('/multiomics/game/?lang='+lang);
+  await page.getByRole('button',{name:lang==='fr'?'Étude Nutrimouse complète':'Full Nutrimouse study',exact:true}).click();
+  const c=page.getByTestId('nutrimouse-case'),next=page.getByTestId('nutri-next'),stage=page.getByTestId('nutri-stage');
+  /** @param {string} name */
+  const capture=async name=>{
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(2);
+   console.log(`Nutrimouse ${width} ${lang} ${theme} ${name} height ${await c.evaluate(e=>e.getBoundingClientRect().height)}`);
+   await c.screenshot({path:`test-results/nutrimouse-pilot/${width}-${lang}-${theme}-${name}.png`,style:'[data-testid="site-header"] { visibility: hidden !important; }'});
+  };
+  /** @param {string} name */
+  const advance=async name=>{
+   await next.click();await expect(stage).toBeFocused();
+   await expect.poll(async()=>stage.evaluate(el=>{
+    const rect=el.getBoundingClientRect(),header=document.querySelector('[data-testid="site-header"]')?.getBoundingClientRect();
+    return rect.top>=Math.max(0,header?.bottom??0)-1&&rect.bottom<=window.innerHeight&&rect.top<window.innerHeight/2;
+   })).toBe(true);
+   if(name==='join'||name==='report')await page.screenshot({path:`test-results/nutrimouse-pilot/${width}-${lang}-${theme}-viewport-${name}.png`});
+  };
+  await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
+  await capture('01-mission');
+  await expect(next).toBeDisabled();
+  const hypothesis=c.getByRole('button',{name:lang==='fr'?'Association liée au régime ou au génotype':'Association driven by diet or genotype',exact:true});
+  await hypothesis.focus();await page.keyboard.press('Enter');await advance('join');
+  await page.getByTestId('nutri-position').click();await expect(page.getByTestId('nutri-join-matches')).toHaveText('0/30');
+  await expect(next).toBeDisabled();await capture('02-wrong-join');
+  await page.getByTestId('nutri-id').click();await expect(page.getByTestId('nutri-join-matches')).toHaveText('30/30');
+  await capture('03-verified-join');await advance('split');
+  await page.getByTestId('nutri-leak').click();await expect(page.getByTestId('nutri-scale-n')).toHaveText('40');await expect(next).toBeDisabled();
+  await expect(page.getByTestId('nutri-model')).toHaveCount(0);await capture('04-global-scale');
+  await page.getByTestId('nutri-split').click();await expect(page.getByTestId('nutri-scale-n')).toHaveText('30');await capture('05-train-scale');await advance('fit');
+  await expect(next).toBeDisabled();await expect(page.getByTestId('nutri-model')).toHaveCount(0);
+  await page.getByTestId(lang==='fr'?'nutri-predict-worse':'nutri-predict-improve').click();await capture('06-prediction');await advance('holdout');
+  await expect(page.getByTestId('nutri-prediction-feedback')).toContainText(lang==='fr'?'correspond':'differs');
+  await expect(page.getByTestId('nutri-loss-delta')).toHaveText(lang==='fr'?'0,063':'0.063');
+  await capture('07-mae');await page.getByTestId('nutri-loss-rmse').click();
+  await expect(page.getByTestId('nutri-loss-delta')).toHaveText(lang==='fr'?'-0,122':'-0.122');await capture('08-rmse');
+  await c.locator('details').filter({hasText:lang==='fr'?'Consulter les dix prédictions individuelles':'Inspect ten individual predictions'}).locator('summary').click();
+  await capture('09-individual-predictions');await advance('report');
+  await c.locator('.report summary').click();await expect(c.locator('.report')).toContainText(lang==='fr'?'Rédigez d’abord':'Draft your conclusion first');
+  await c.locator('textarea').fill(lang==='fr'?'La MAE augmente et la RMSE diminue. Il faut une cohorte indépendante.':'MAE increases, RMSE decreases. An independent cohort is needed.');
+  await capture('10-report');await page.reload();
+  await page.getByRole('button',{name:lang==='fr'?'Étude Nutrimouse complète':'Full Nutrimouse study',exact:true}).click();
+  await expect(c.locator('textarea')).not.toHaveValue('');
+ });
+}
