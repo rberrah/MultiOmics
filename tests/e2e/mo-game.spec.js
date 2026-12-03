@@ -150,11 +150,12 @@ test('Nutrimouse connects measured pairs, frozen fit and held-out report',async(
  await page.goto('/multiomics/game/?lang=en');
  await page.getByRole('button',{name:'Full Nutrimouse study'}).click();
  const next=page.getByTestId('nutri-next');
- await next.click();await expect(next).toBeDisabled();
- await page.locator('[data-testid="nutrimouse-case"] input[type="checkbox"]').check();
- await next.click();await page.getByTestId('nutri-leak').click();await expect(next).toBeDisabled();
- await page.getByTestId('nutri-split').click();await next.click();await expect(page.getByTestId('nutri-stage')).toHaveText('Fit on training');
- await next.click();await expect(page.getByTestId('nutri-baseline')).toHaveText('0.497');await expect(page.getByTestId('nutri-model')).toHaveText('0.56');await expect(page.getByTestId('nutri-rmse-baseline')).toHaveText('0.907');await expect(page.getByTestId('nutri-rmse-model')).toHaveText('0.785');
+ await expect(next).toBeDisabled();await page.getByRole('button',{name:'Added predictive information',exact:true}).click();await next.click();await expect(next).toBeDisabled();
+ await page.getByTestId('nutri-position').click();await expect(page.getByTestId('nutri-join-matches')).toHaveText('0/30');await expect(next).toBeDisabled();const wrongR=await page.getByTestId('nutri-join-r').innerText();
+ await page.getByTestId('nutri-id').click();await expect(page.getByTestId('nutri-join-matches')).toHaveText('30/30');await expect(page.getByTestId('nutri-join-r')).not.toHaveText(wrongR);
+ await next.click();await page.getByTestId('nutri-leak').click();await expect(next).toBeDisabled();await expect(page.getByTestId('nutri-scale-n')).toHaveText('40');
+ await page.getByTestId('nutri-split').click();await expect(page.getByTestId('nutri-scale-n')).toHaveText('30');await next.click();await expect(page.getByTestId('nutri-stage')).toHaveText('Fit on training');
+ await expect(next).toBeDisabled();await expect(page.getByTestId('nutri-model')).toHaveCount(0);await page.getByTestId('nutri-predict-improve').click();await next.click();await expect(page.getByTestId('nutri-baseline')).toHaveText('0.497');await expect(page.getByTestId('nutri-model')).toHaveText('0.56');await expect(page.getByTestId('nutri-prediction-feedback')).toContainText('differs');await expect(page.getByTestId('nutri-rmse-baseline')).toHaveText('0.907');await expect(page.getByTestId('nutri-rmse-model')).toHaveText('0.785');
  await expect(page.getByTestId('nutri-loss-workspace')).toBeVisible();
  await expect(page.getByTestId('nutri-loss-delta')).toHaveText('0.063');await expect(page.locator('[data-loss-row]')).toHaveCount(10);
  await page.getByTestId('nutri-loss-rmse').click();await expect(page.getByTestId('nutri-loss-delta')).toHaveText('-0.122');
@@ -221,5 +222,100 @@ for(const [width,lang,theme] of airwayEvidenceConfigs){
   await next.click();await screenshot('08-sensitivity');await next.click();
   await c.locator('textarea').fill(lang==='fr'?'Expression de CRISPLD2, pas de preuve clinique.':'CRISPLD2 expression, no clinical proof.');
   await c.locator('.report summary').click();await screenshot('09-report');
+ });
+}
+
+for(const [width,lang,theme] of airwayEvidenceConfigs){
+ test(`Nutrimouse investigation evidence ${width} ${lang} ${theme}`,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  await page.addInitScript(theme=>localStorage.setItem('pk-theme',theme),theme);
+  await page.goto('/multiomics/game/?lang='+lang);
+  await page.getByRole('button',{name:lang==='fr'?'Étude Nutrimouse complète':'Full Nutrimouse study',exact:true}).click();
+  const c=page.getByTestId('nutrimouse-case'),next=page.getByTestId('nutri-next'),stage=page.getByTestId('nutri-stage');
+  /** @param {string} name */
+  const capture=async name=>{
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(2);
+   console.log(`Nutrimouse ${width} ${lang} ${theme} ${name} height ${await c.evaluate(e=>e.getBoundingClientRect().height)}`);
+   await c.screenshot({path:`test-results/nutrimouse-pilot/${width}-${lang}-${theme}-${name}.png`,style:'[data-testid="site-header"] { visibility: hidden !important; }'});
+  };
+  /** @param {string} name */
+  const advance=async name=>{
+   await next.click();await expect(stage).toBeFocused();
+   await expect.poll(async()=>stage.evaluate(el=>{
+    const rect=el.getBoundingClientRect(),header=document.querySelector('[data-testid="site-header"]')?.getBoundingClientRect();
+    return rect.top>=Math.max(0,header?.bottom??0)-1&&rect.bottom<=window.innerHeight&&rect.top<window.innerHeight/2;
+   })).toBe(true);
+   if(name==='join'||name==='report')await page.screenshot({path:`test-results/nutrimouse-pilot/${width}-${lang}-${theme}-viewport-${name}.png`});
+  };
+  await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
+  await capture('01-mission');
+  await expect(next).toBeDisabled();
+  const hypothesis=c.getByRole('button',{name:lang==='fr'?'Association liée au régime ou au génotype':'Association driven by diet or genotype',exact:true});
+  await hypothesis.focus();await page.keyboard.press('Enter');await advance('join');
+  await page.getByTestId('nutri-position').click();await expect(page.getByTestId('nutri-join-matches')).toHaveText('0/30');
+  await expect(next).toBeDisabled();await capture('02-wrong-join');
+  await page.getByTestId('nutri-id').click();await expect(page.getByTestId('nutri-join-matches')).toHaveText('30/30');
+  await capture('03-verified-join');await advance('split');
+  await page.getByTestId('nutri-leak').click();await expect(page.getByTestId('nutri-scale-n')).toHaveText('40');await expect(next).toBeDisabled();
+  await expect(page.getByTestId('nutri-model')).toHaveCount(0);await capture('04-global-scale');
+  await page.getByTestId('nutri-split').click();await expect(page.getByTestId('nutri-scale-n')).toHaveText('30');await capture('05-train-scale');await advance('fit');
+  await expect(next).toBeDisabled();await expect(page.getByTestId('nutri-model')).toHaveCount(0);
+  await page.getByTestId(lang==='fr'?'nutri-predict-worse':'nutri-predict-improve').click();await capture('06-prediction');await advance('holdout');
+  await expect(page.getByTestId('nutri-prediction-feedback')).toContainText(lang==='fr'?'correspond':'differs');
+  await expect(page.getByTestId('nutri-loss-delta')).toHaveText(lang==='fr'?'0,063':'0.063');
+  await capture('07-mae');await page.getByTestId('nutri-loss-rmse').click();
+  await expect(page.getByTestId('nutri-loss-delta')).toHaveText(lang==='fr'?'-0,122':'-0.122');await capture('08-rmse');
+  const predictions=c.getByTestId('nutri-individual-predictions');
+  await predictions.locator(':scope > summary').click();
+  if(width<=600){
+   const rows=predictions.locator('.animal-record');
+   await expect(rows).toHaveCount(10);await rows.first().locator('summary').click();
+   await expect(rows.first().locator('dd')).toHaveCount(4);await expect(rows.first().locator('dd').first()).toBeVisible();
+   expect(await rows.first().locator('dl>div').evaluateAll(elements=>elements.every(el=>{
+    const dt=el.querySelector('dt')?.getBoundingClientRect(),dd=el.querySelector('dd')?.getBoundingClientRect();
+    return !!dt&&!!dd&&dt.right<=dd.left+1;
+   }))).toBe(true);
+  }else await expect(predictions.locator('tbody tr')).toHaveCount(10);
+  await capture('09-individual-predictions');
+  await predictions.locator(':scope > summary').click();
+  const losses=c.getByTestId('nutri-individual-losses');await losses.locator(':scope > summary').click();
+  if(width<=600){
+   await expect(losses.locator('.animal-record')).toHaveCount(10);
+   await losses.locator('.animal-record').first().locator('summary').click();
+   await expect(losses.locator('.animal-record').first().locator('dd').first()).toBeVisible();
+  }else await expect(losses.locator('tbody tr')).toHaveCount(10);
+  await capture('09b-individual-losses');await advance('report');
+  await c.locator('.report summary').click();await expect(c.locator('.report')).toContainText(lang==='fr'?'Rédigez d’abord':'Draft your conclusion first');
+  await c.locator('textarea').fill(lang==='fr'?'La MAE augmente et la RMSE diminue. Il faut une cohorte indépendante.':'MAE increases, RMSE decreases. An independent cohort is needed.');
+  await capture('10-report');await page.reload();
+  await page.getByRole('button',{name:lang==='fr'?'Étude Nutrimouse complète':'Full Nutrimouse study',exact:true}).click();
+  await expect(c.locator('textarea')).not.toHaveValue('');
+ });
+}
+
+for(const [width,lang,theme] of airwayEvidenceConfigs){
+ test(`Nutrimouse native multivariate replay ${width} ${lang} ${theme}`,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  await page.addInitScript(({theme})=>{localStorage.setItem('pk-theme',theme);localStorage.setItem('mo-nutrimouse-case-v2',JSON.stringify({step:5,hypothesis:'added',join:'id',split:'animal',prediction:'improve',conclusion:'MAE and RMSE disagree.'}));},{theme});
+  await page.goto('/multiomics/game/?lang='+lang+'&case=nutrimouse');
+  await page.getByTestId('nutri-open-integration').click();
+  const c=page.getByTestId('nutri-integration');
+  /** @param {string} name */
+  const capture=async name=>{
+   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(2);
+   await c.screenshot({path:`test-results/nutrimouse-pilot/${width}-${lang}-${theme}-native-${name}.png`,style:'[data-testid="site-header"] { visibility: hidden !important; }'});
+  };
+  await expect(page.getByTestId('nutri-d-ber')).toHaveCount(0);await capture('01-predict');
+  await page.getByTestId('nutri-d-predict-gain').click();await page.getByTestId('nutri-d-lock').click();
+  await page.getByTestId('nutri-d-arm-rna').click();await expect(page.getByTestId('nutri-d-ber')).toHaveText('5 %');
+  await page.getByTestId('nutri-d-arm-lipid').click();await expect(page.getByTestId('nutri-integration-next')).toBeDisabled();
+  await page.getByTestId('nutri-d-arm-broken').click();await expect(page.getByTestId('nutri-d-ber')).toHaveText('10 %');await expect(page.getByTestId('nutri-d-delta')).toHaveText('5 pp');
+  await capture('02-ablation');await page.getByTestId('nutri-integration-next').click();
+  await expect(page.getByTestId('nutri-m-geno')).toHaveCount(0);await capture('03-mofa-predict');
+  await page.getByTestId('nutri-m-predict-vanish').click();await page.getByTestId('nutri-m-lock').click();
+  await page.getByTestId('nutri-m-arm-broken').click();await expect(page.getByTestId('nutri-m-geno')).toHaveText(lang==='fr'?'55,68 %':'55.68 %');await capture('04-broken');
+  await page.getByTestId('nutri-m-arm-scaled').click();await expect(page.getByTestId('nutri-m-geno')).toHaveText(lang==='fr'?'93,59 %':'93.59 %');await capture('05-scaled');
+  await page.getByTestId('nutri-integration-next').click();await c.locator('details summary').click();await expect(c).toContainText(lang==='fr'?'Rédigez d’abord':'Draft your synthesis first');
+  await page.getByTestId('nutri-integration-conclusion').fill('No robust synergy; independent cohort.');await capture('06-synthesis');
  });
 }

@@ -48,6 +48,14 @@ jobs:
           path: test-results/airway-pilot/
           if-no-files-found: warn
           retention-days: 30
+      - name: Retain Nutrimouse investigation screenshots (review only)
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: nutrimouse-investigation-screenshots
+          path: test-results/nutrimouse-pilot/
+          if-no-files-found: warn
+          retention-days: 30
       - name: Create portable web download with manifest; Node-only runtime
         run: |
           node scripts/package_portable_web.mjs
