@@ -24,7 +24,7 @@
   $: if(ready)persist(state,q,effect,review);
   /** @param {ReturnType<typeof defaults>} s @param {number} qi @param {number} ei @param {boolean} mode */
   function persist(s,qi,ei,mode){try{localStorage.setItem('mo-airway-case-v3-'+(mode?'review':'full'),JSON.stringify({...s,q:qi,effect:ei}));}catch{/* optional local progress */}}
-  async function focusStage(){await tick();stageHeading?.focus({preventScroll:true});stageHeading?.scrollIntoView({block:'start'});}
+  async function focusStage(){await tick();stageHeading?.focus({preventScroll:true});stageHeading?.scrollIntoView({block:'start',behavior:'instant'});}
   function next(){const old=state.step;state=advance({...state,q,effect});if(old!==state.step)void focusStage();}
   function back(){state={...state,step:Math.max(review?3:0,state.step-1)};void focusStage();}
   function reset(){state=defaults(review);q=state.q;effect=state.effect;batchPrediction='';showBatch=false;showRegister=false;checked=false;void focusStage();}

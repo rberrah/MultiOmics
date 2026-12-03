@@ -191,6 +191,11 @@ for(const [width,lang,theme] of airwayEvidenceConfigs){
   const hypothesis=page.getByRole('button',{name:lang==='fr'?'Variation technique':'Technical variation',exact:true});
   await hypothesis.focus();await page.keyboard.press('Enter');await next.click();
   await expect(page.getByTestId('airway-stage')).toBeFocused();
+  // A focused heading is not sufficient: ensure it is actually visible below the sticky shell.
+  await expect.poll(async()=>page.getByTestId('airway-stage').evaluate(el=>{
+    const rect=el.getBoundingClientRect(), header=document.querySelector('[data-testid="site-header"]')?.getBoundingClientRect();
+    return rect.top>=Math.max(0,header?.bottom??0)-1 && rect.bottom<=window.innerHeight && rect.top<window.innerHeight/2;
+  })).toBe(true);
   await page.screenshot({path:`test-results/airway-pilot/${width}-${lang}-${theme}-viewport-metadata.png`});
   await page.getByTestId('airway-inspect').click();
   await screenshot('02-wrong-map');
