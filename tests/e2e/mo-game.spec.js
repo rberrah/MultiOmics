@@ -86,17 +86,41 @@ test('interpretation mission uses real results and a separate interactive batch 
 test('Airway case carries thresholds and blocks invalid QC/model',async({page})=>{
   await page.goto('/multiomics/game/?lang=en');
   const next=page.getByTestId('airway-next');
+  await page.getByRole('button',{name:'Drug response',exact:true}).click();
   await next.click();
   await expect(next).toBeDisabled();
-  await page.getByTestId('airway-repair').click();
+  await page.getByTestId('airway-inspect').click();
+  const wrongSD=await page.getByTestId('airway-pair-sd').innerText();
+  await page.getByTestId('airway-verify').click();
+  await expect(page.getByTestId('airway-qc-result')).toContainText('2/4');
+  await page.getByTestId('airway-map-0').selectOption('2');
+  await page.getByTestId('airway-verify').click();
+  await expect(page.getByTestId('airway-qc-result')).toContainText('1/4');
+  await page.getByTestId('airway-register').click();
+  await page.getByTestId('airway-map-0').selectOption('0');
+  await page.getByTestId('airway-map-1').selectOption('1');
+  await page.getByTestId('airway-verify').click();
+  await expect(page.getByTestId('airway-qc-result')).toContainText('4/4');
+  await expect(page.getByTestId('airway-pair-sd')).not.toHaveText(wrongSD);
   await next.click();
   await page.getByTestId('airway-unpaired').click();
   await expect(next).toBeDisabled();
+  const independent=await page.getByTestId('airway-descriptive-se').innerText();
   await page.getByTestId('airway-paired').click();
+  await expect(page.getByTestId('airway-descriptive-se')).not.toHaveText(independent);
+  await page.getByRole('button',{name:'No',exact:true}).click();
+  await page.getByRole('button',{name:'Test',exact:true}).click();
+  await expect(page.getByTestId('batch-difference')).toHaveText('2');
+  await page.getByTestId('cross-batches').check();
+  await expect(page.getByTestId('batch-difference')).toHaveText('0');
   await next.click();
-  await page.getByTestId('volcano-q').selectOption({label:'0.01'});
-  await page.getByTestId('volcano-effect').selectOption({label:'1'});
+  await page.getByTestId('airway-plan-q').selectOption({label:'0.01'});
+  await page.getByTestId('airway-plan-effect').selectOption({label:'1'});
+  await page.getByRole('button',{name:'More genes',exact:true}).click();
+  await page.getByTestId('airway-lock').click();
   await expect(page.getByTestId('volcano-selected')).toHaveText('884');
+  await page.getByTestId('volcano-q').selectOption({label:'0.05'});
+  await expect(page.getByTestId('volcano-selected')).toHaveText('1,028');
   await next.click();
   await expect(page.getByTestId('airway-stage')).toHaveText('Sensitivity and limitations');
   await next.click();
@@ -113,7 +137,9 @@ test('Airway interpretation is independently accessible and mobile',async({page}
   await page.goto('/multiomics/game/?lang=en');
   await page.getByRole('button',{name:'Interpret results',exact:true}).click();
   await expect(page.getByTestId('airway-stage')).toHaveText('Analysis and results');
-  await page.getByTestId('volcano-effect').selectOption({label:'2'});
+  await page.getByTestId('airway-plan-effect').selectOption({label:'2'});
+  await page.getByRole('button',{name:'Fewer genes or the same',exact:true}).click();
+  await page.getByTestId('airway-lock').click();
   await page.getByTestId('airway-next').click();
   await page.getByTestId('airway-next').click();
   await expect(page.getByTestId('airway-report-count')).toHaveText('258');
@@ -146,3 +172,54 @@ test('Nutrimouse connects measured pairs, frozen fit and held-out report',async(
  await expect(page.getByTestId('nutri-stage')).toHaveText('Rapport scientifique');
  await page.reload();await page.getByRole('button',{name:'Étude Nutrimouse complète'}).click();await expect(page.getByTestId('nutri-stage')).toHaveText('Rapport scientifique');
 });
+
+/** @type {[number, string, string][]} */
+const airwayEvidenceConfigs=[[320,'fr','dark'],[390,'en','light'],[1280,'en','dark'],[1280,'fr','light']];
+for(const [width,lang,theme] of airwayEvidenceConfigs){
+ test(`Airway interaction evidence ${width} ${lang} ${theme}`,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  await page.addInitScript(theme=>localStorage.setItem('pk-theme',theme),theme);
+  await page.goto('/multiomics/game/?lang='+lang);
+  const c=page.getByTestId('airway-case'),next=page.getByTestId('airway-next');
+  /** @param {string} name */
+  const screenshot=async name=>{expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(2);await c.screenshot({path:`test-results/airway-pilot/${width}-${lang}-${theme}-${name}.png`,style:'[data-testid="site-header"] { visibility: hidden !important; }'});};
+  await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
+  await screenshot('01-mission');
+  const missionHeight=await c.evaluate(e=>e.getBoundingClientRect().height);
+  console.log(`Airway ${width} ${lang} ${theme} mission height ${missionHeight}`);
+  if(width===320)expect(missionHeight).toBeLessThan(1600);
+  const hypothesis=page.getByRole('button',{name:lang==='fr'?'Variation technique':'Technical variation',exact:true});
+  await hypothesis.focus();await page.keyboard.press('Enter');await next.click();
+  await expect(page.getByTestId('airway-stage')).toBeFocused();
+  // A focused heading is not sufficient: ensure it is actually visible below the sticky shell.
+  await expect.poll(async()=>page.getByTestId('airway-stage').evaluate(el=>{
+    const rect=el.getBoundingClientRect(), header=document.querySelector('[data-testid="site-header"]')?.getBoundingClientRect();
+    return rect.top>=Math.max(0,header?.bottom??0)-1 && rect.bottom<=window.innerHeight && rect.top<window.innerHeight/2;
+  })).toBe(true);
+  await page.screenshot({path:`test-results/airway-pilot/${width}-${lang}-${theme}-viewport-metadata.png`});
+  await page.getByTestId('airway-inspect').click();
+  await screenshot('02-wrong-map');
+  await page.getByTestId('airway-register').click();
+  await page.getByTestId('airway-map-0').selectOption('0');
+  await page.getByTestId('airway-verify').click();
+  await expect(page.getByTestId('airway-qc-result')).toContainText('4/4');
+  await screenshot('03-correct-map');
+  const mappingHeight=await c.evaluate(e=>e.getBoundingClientRect().height);
+  console.log(`Airway ${width} ${lang} ${theme} corrected map height ${mappingHeight}`);
+  if(width===320)expect(mappingHeight).toBeLessThan(3200);
+  await next.click();
+  await page.getByTestId('airway-unpaired').click();await screenshot('04-model');
+  await page.getByTestId('airway-paired').click();
+  await c.getByRole('button',{name:lang==='fr'?'Non':'No',exact:true}).click();
+  await c.getByRole('button',{name:lang==='fr'?'Tester':'Test',exact:true}).click();
+  await screenshot('05-batch');await page.getByTestId('cross-batches').check();
+  await next.click();await screenshot('06-plan');
+  await page.getByTestId('airway-plan-q').selectOption('0');
+  await page.getByTestId('airway-plan-effect').selectOption('2');
+  await c.getByRole('button',{name:lang==='fr'?'Plus de gènes':'More genes',exact:true}).click();
+  await page.getByTestId('airway-lock').click();await screenshot('07-frozen');
+  await next.click();await screenshot('08-sensitivity');await next.click();
+  await c.locator('textarea').fill(lang==='fr'?'Expression de CRISPLD2, pas de preuve clinique.':'CRISPLD2 expression, no clinical proof.');
+  await c.locator('.report summary').click();await screenshot('09-report');
+ });
+}
