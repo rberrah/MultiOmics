@@ -1,5 +1,5 @@
 <script>
-  import {onMount} from 'svelte';
+  import {onMount,tick} from 'svelte';
   import {language} from '#lib/stores/language.js';
   import data from '#lib/multiomics/public-game-evidence/measurements.json';
   import volcano from '#lib/multiomics/public-game-evidence/airway-volcano.json';
@@ -10,6 +10,7 @@
   let batchPrediction='', showBatch=false, showRegister=false, checked=false;
   $: t=$language==='en'?(/** @type {string} */ fr,/** @type {string} */ en)=>en:(/** @type {string} */ fr,/** @type {string} */ en)=>fr;
   let state=defaults(review), ready=false, q=1,effect=0;
+  /** @type {HTMLHeadingElement|undefined} */ let stageHeading;
   const stages=[['Question et plan','Question and design'],['Contrôle des métadonnées','Metadata audit'],['Choix du modèle','Model choice'],['Analyse et résultats','Analysis and results'],['Sensibilité et limites','Sensitivity and limitations'],['Rapport scientifique','Scientific report']];
   const pairs=data.airwayPairs;
   $: fmt=new Intl.NumberFormat($language==='en'?'en':'fr',{maximumFractionDigits:3});
@@ -23,29 +24,30 @@
   $: if(ready)persist(state,q,effect,review);
   /** @param {ReturnType<typeof defaults>} s @param {number} qi @param {number} ei @param {boolean} mode */
   function persist(s,qi,ei,mode){try{localStorage.setItem('mo-airway-case-v3-'+(mode?'review':'full'),JSON.stringify({...s,q:qi,effect:ei}));}catch{/* optional local progress */}}
-  function next(){state=advance({...state,q,effect});}
-  function back(){state={...state,step:Math.max(review?3:0,state.step-1)};}
-  function reset(){state=defaults(review);q=state.q;effect=state.effect;batchPrediction='';showBatch=false;showRegister=false;checked=false;}
+  async function focusStage(){await tick();stageHeading?.focus({preventScroll:true});stageHeading?.scrollIntoView({block:'start'});}
+  function next(){const old=state.step;state=advance({...state,q,effect});if(old!==state.step)void focusStage();}
+  function back(){state={...state,step:Math.max(review?3:0,state.step-1)};void focusStage();}
+  function reset(){state=defaults(review);q=state.q;effect=state.effect;batchPrediction='';showBatch=false;showRegister=false;checked=false;void focusStage();}
   /** @param {number} row @param {number} sample */
   function assign(row,sample){const mapping=swapAssignment(state.mapping,row,sample);state={...state,mapping,aligned:matches(mapping)===4,verified:false,locked:false,method:'',prediction:'',conclusion:''};checked=false;}
   function verify(){checked=true;state={...state,verified:matches(state.mapping)===4};}
 </script>
 <section class="case" data-testid="airway-case">
-  <header><p class="eyebrow">AIRWAY · GSE52778 · {t('CAS PUBLIÉ ADAPTÉ','ADAPTED PUBLISHED CASE')}</p>
+  <header class="case-header"><p class="eyebrow">AIRWAY · GSE52778 · {t('CAS PUBLIÉ ADAPTÉ','ADAPTED PUBLISHED CASE')}</p>
     <h2>{review?t('Interpréter un résultat RNA-seq','Interpret an RNA-seq result'):t('Dexaméthasone : du plan au rapport','Dexamethasone: from study design to report')}</h2>
-    <p>{t('Mission : établir ce que les données permettent de conclure sur la réponse transcriptionnelle à la dexaméthasone.','Mission: establish what the data support about transcriptional response to dexamethasone.')}</p>
-    <p><a href="https://doi.org/10.1371/journal.pone.0099625">Himes et al., 2014</a> · <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE52778">GSE52778</a> · <a href="https://bioconductor.org/packages/airway">airway</a></p>
+    {#if state.step===0||review&&state.step===3}<p class="mission-intro">{t('Que peut-on conclure sur la réponse transcriptionnelle à la dexaméthasone ?','What do the data establish about the transcriptional response to dexamethasone?')}</p>{/if}
+    <details class="sources"><summary>{t('Étude et sources','Study and sources')}</summary><p><a href="https://doi.org/10.1371/journal.pone.0099625">Himes et al., 2014</a> · <a href="https://www.ncbi.nlm.nih.gov/geo/query/acc.cgi?acc=GSE52778">GSE52778</a> · <a href="https://bioconductor.org/packages/airway">airway</a></p></details>
   </header>
-  <ol class="map" aria-label={t('Étapes','Stages')}>{#each stages as stage,i}{#if !review||i>=3}<li class:current={state.step===i} class:done={state.step>i} aria-current={state.step===i?'step':undefined}><span>{i+1}</span> {t(stage[0],stage[1])}</li>{/if}{/each}</ol>
-  <h3 data-testid="airway-stage">{t(stages[state.step][0],stages[state.step][1])}</h3>
+  <div class="progress"><p class="progress-label">{t('Étape','Step')} {state.step-(review?2:-1)} / {review?3:6}</p><ol class="map" aria-label={t('Étapes','Stages')}>{#each stages as stage,i}{#if !review||i>=3}<li class:current={state.step===i} class:done={state.step>i} aria-current={state.step===i?'step':undefined} title={t(stage[0],stage[1])}><span>{i-(review?2:-1)}</span><span class="stage-label">{t(stage[0],stage[1])}</span></li>{/if}{/each}</ol></div>
+  <h3 data-testid="airway-stage" tabindex="-1" bind:this={stageHeading}>{t(stages[state.step][0],stages[state.step][1])}</h3>
   {#if state.step===0}
     <p>{t('Un laboratoire observe des variations de comptages RNA-seq après exposition à la dexaméthasone (1 µM, 18 h). Quatre lignées humaines de muscle lisse des voies aériennes ont chacune fourni un échantillon traité et un témoin. Est-ce une réponse au médicament ou une différence entre lignées ou mesures ?','A laboratory observes RNA-seq count changes after dexamethasone (1 µM, 18 h). Four human airway smooth muscle cell lines each provided a treated and untreated sample. Is this a drug response or a difference between cell lines or measurements?')}</p>
     <p>{t('Première hypothèse à examiner :','First hypothesis to investigate:')}</p>
     <div class="choices">{#each [['drug','Réponse au médicament','Drug response'],['cell','Différences entre lignées','Differences between cell lines'],['technical','Variation technique','Technical variation']] as choice}<button aria-pressed={state.hypothesis===choice[0]} onclick={()=>state={...state,hypothesis:choice[0]}}>{t(choice[1],choice[2])}</button>{/each}</div>
-    <p>{t('Vous disposez de huit mesures et d’un extrait du dossier Airway. Examinez les données avant de décider.','You have eight assays and a compact Airway extract. Inspect the data before deciding.')}</p>
+    <p class="brief">{t('Votre dossier : huit mesures, un extrait Airway.','Your case file: eight assays, one Airway extract.')}</p>
   {:else if state.step===1}
     <p>{t('Le laboratoire vous transmet cette fiche pédagogique (identifiants possiblement erronés) et les comptages bruts réels de CRISPLD2. Comparez les mesures attribuées à une même lignée.','The laboratory supplies this teaching sample sheet (identifiers may be wrong) and real raw CRISPLD2 counts. Compare measurements assigned to the same cell line.')}</p>
-    <p>{t('Les codes T1 à T4 sont des alias fictifs de traçabilité, pas des identifiants GEO. Chaque tube doit être utilisé une seule fois ; changer une attribution échange deux tubes.','Codes T1 to T4 are fictional tracking aliases, not GEO identifiers. Each tube must be used once; changing an assignment swaps two tubes.')}</p>
+    <p class="brief">{t('T1–T4 : alias fictifs, non GEO. Choisir un tube échange deux attributions.','T1–T4: fictional aliases, not GEO IDs. Selecting a tube swaps two assignments.')}</p>
     <div class="pair-grid" data-testid="airway-pair-grid">
       {#each pairs as row,i}
         <section class="pair-row">
@@ -57,7 +59,7 @@
     </div>
     <button data-testid="airway-inspect" onclick={()=>state={...state,inspected:true}}>{t('Calculer les écarts par lignée','Calculate within-line differences')}</button>
     {#if state.inspected}
-      <p data-testid="airway-pair-summary">log₂(T/C) : {t('moyenne','mean')} <strong>{fmt.format(pairing.mean)}</strong> · {t('écart-type','SD')} <strong data-testid="airway-pair-sd">{fmt.format(pairing.sd)}</strong></p>
+      <p class="result-line" data-testid="airway-pair-summary" aria-live="polite">log₂(T/C) : {t('moyenne','mean')} <strong>{fmt.format(pairing.mean)}</strong> · {t('écart-type','SD')} <strong data-testid="airway-pair-sd">{fmt.format(pairing.sd)}</strong></p>
       <p>{t('La dispersion suffit-elle à identifier les tubes ? Vous pouvez essayer une autre attribution avant de consulter la traçabilité.','Is spread enough to identify the tubes? Try another assignment before consulting the tracking record.')}</p>
       <button data-testid="airway-register" onclick={()=>showRegister=!showRegister} aria-expanded={showRegister}>{t('Consulter le registre de traçabilité','Consult tracking record')}</button>
       {#if showRegister}<section class="register"><h4>{t('Registre pédagogique indépendant des comptages','Teaching tracking record independent of counts')}</h4><p>{t('Référence reconstruite à partir des paires sources ; codes de tubes fictifs.','Reference reconstructed from the source pairs; fictional tube codes.')}</p><ul>{#each pairs as row,i}<li>T{i+1} → {row[0]}</li>{/each}</ul></section>{/if}
@@ -69,7 +71,7 @@
     <p>{t('Faut-il comparer deux groupes indépendants ou tenir compte de la lignée ? Essayez les deux stratégies sur le même extrait.','Should we compare independent groups or account for cell line? Try both strategies on the same extract.')}</p>
     <div class="choices"><button data-testid="airway-unpaired" aria-pressed={state.method==='unpaired'} onclick={()=>state={...state,method:'unpaired',locked:false,prediction:'',conclusion:''}}>~ dex</button><button data-testid="airway-paired" aria-pressed={state.method==='paired'} onclick={()=>state={...state,method:'paired'}}>~ cell + dex</button></div>
     {#if state.method}
-      <p data-testid="airway-descriptive-se">{t('Erreur-type descriptive de la différence moyenne des log-comptages bruts :','Descriptive standard error of the mean difference in raw log-counts:')} <strong>{fmt.format(state.method==='paired'?pairing.pairedSE:pairing.independentSE)}</strong></p>
+      <p class="result-line" data-testid="airway-descriptive-se" aria-live="polite">{t('Erreur-type descriptive de la différence moyenne des log-comptages bruts :','Descriptive standard error of the mean difference in raw log-counts:')} <strong>{fmt.format(state.method==='paired'?pairing.pairedSE:pairing.independentSE)}</strong></p>
       <p>{state.method==='paired'?t('Le calcul par paires conserve la covariance des mesures d’une lignée. Le contraste DESeq2 apparié de référence est disponible.','Paired calculation retains within-line covariance. The reference paired DESeq2 contrast is available.'):t('Le calcul indépendant ignore la covariance intra-lignée. Aucun contraste DESeq2 non apparié n’est fourni ; les résultats appariés ne peuvent pas lui être attribués.','The independent calculation ignores within-line covariance. No unpaired DESeq2 contrast is supplied; paired results cannot be attributed to it.')}</p>
       <p>{t('Illustration descriptive d’un seul gène, sans normalisation ni modèle binomial négatif ; aucune p-value calculée.','Single-gene descriptive illustration without normalization or a negative-binomial model; no p-value calculated.')}</p>
     {/if}
@@ -87,14 +89,14 @@
       <div class="choices">{#each [['fewer','Moins de gènes ou autant','Fewer genes or the same'],['more','Plus de gènes','More genes'],['refit','Les effets sont réestimés','Effects are refitted']] as choice}<button aria-pressed={state.prediction===choice[0]} onclick={()=>state={...state,prediction:choice[0]}}>{t(choice[1],choice[2])}</button>{/each}</div>
       <button data-testid="airway-lock" disabled={!state.prediction} onclick={()=>state={...state,q,effect,locked:true}}>{t('Figer la règle et ouvrir les résultats','Lock rule and open results')}</button>
     {:else}
-      <p data-testid="airway-locked-count">{t('Règle figée :','Locked rule:')} q ≤ {fmt.format(summary.q)} · |log2FC| ≥ {fmt.format(summary.effect)} · <strong>{fmt.format(summary.count)}</strong> {t('gènes.','genes.')}</p>
+      <p class="result-line" data-testid="airway-locked-count">{t('Règle figée :','Locked rule:')} q ≤ {fmt.format(summary.q)} · |log2FC| ≥ {fmt.format(summary.effect)} · <strong>{fmt.format(summary.count)}</strong> {t('gènes.','genes.')}</p>
       <p>{t('Explorez maintenant d’autres seuils dans le volcano. Les modifications exploratoires ne changent pas votre règle figée ni le rapport.','Now explore other thresholds in the volcano. Exploratory changes do not alter your locked rule or report.')}</p>
-      <AirwayVolcano qIndex={q} effectIndex={effect}/>
+      <div class="volcano-workspace"><AirwayVolcano qIndex={q} effectIndex={effect}/></div>
     {/if}
   {:else if state.step===4}
     <p>{t('Évaluez la sensibilité à q en conservant votre filtre d’amplitude. Les trois résultats proviennent du même contraste gelé ; aucune réestimation.','Evaluate sensitivity to q while retaining your effect-size filter. All three results come from the same frozen contrast; no refitting.')}</p>
     <p>{state.prediction==='fewer'?t('Votre prédiction est compatible avec les résultats :','Your prediction is consistent with the results:'):t('Comparez cette observation à votre prédiction initiale :','Compare this observation with your initial prediction:')} </p>
-    <p>|log2FC| ≥ {fmt.format(summary.effect)}</p>
+    <p class="brief">|log2FC| ≥ {fmt.format(summary.effect)}</p>
     <table><thead><tr><th>q BH</th><th>{t('Gènes retenus','Genes retained')}</th></tr></thead><tbody>{#each summary.sensitivity as row}<tr class:current={row.threshold===summary.q}><td>{fmt.format(row.threshold)}</td><td>{fmt.format(row.count)}</td></tr>{/each}</tbody></table>
     <p>{t('Le nombre de gènes varie avec la règle de sélection, pas avec les effets estimés. La FDR ne fournit pas un nombre certain de faux positifs. Le filtre d’amplitude n’est pas un test de seuil d’effet.','Gene counts vary with the selection rule, not the fitted effects. FDR does not give a known number of false positives. The effect filter is not an effect-threshold test.')}</p>
     <p>{t('La validation externe et l’incertitude du log2FC ne sont pas fournies dans cet extrait. Un contrôle de robustesse par réajustement demanderait la matrice et les diagnostics complets.','External validation and log2FC uncertainty are not supplied in this extract. A robustness check by refitting would require the full matrix and diagnostics.')}</p>
@@ -112,4 +114,46 @@
 </section>
 <style>
 .case{border:1px solid var(--border-strong);padding:clamp(.8rem,3vw,2rem);border-radius:8px;display:grid;gap:1rem;min-width:0;max-width:980px;background:var(--bg-secondary)}.eyebrow{font-size:.75rem;letter-spacing:.06em;color:var(--text-secondary)}.map{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:.5rem}.map li{padding:.75rem;border:1px solid var(--border-strong);border-radius:5px}.map li span{font-weight:bold}.current{border:2px solid var(--accent-pk)!important}.done{background:var(--bg-tertiary)}.actions,.choices{display:flex;flex-wrap:wrap;gap:.6rem}button{font:inherit;padding:.65rem 1rem;min-height:44px;background:var(--bg-primary);color:var(--text-primary);border:1px solid var(--border-strong);border-radius:5px;cursor:pointer}button:disabled{opacity:.55;cursor:not-allowed}button[aria-pressed=true]{border:2px solid var(--accent-pk)}button:focus-visible,a:focus-visible{outline:2px solid var(--accent-pk);outline-offset:3px}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{padding:.5rem;text-align:left;border-bottom:1px solid var(--border-strong);overflow-wrap:anywhere}.table-wrap{overflow:auto;max-width:100%}.bad{outline:1px dashed currentColor}textarea,select{font:inherit;background:var(--bg-primary);color:var(--text-primary);border:1px solid var(--border-strong);max-width:100%;padding:.5rem}textarea{display:block;width:100%;box-sizing:border-box}summary{cursor:pointer;padding:.6rem 0}.pair-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:.6rem}.pair-row,.register,.batch-investigation{padding:.75rem;border:1px solid var(--border-strong);border-radius:6px;min-width:0}.pair-row h4{margin:0 0 .4rem}.pair-values{display:grid;gap:.45rem}.pair-values label{display:grid;gap:.25rem}.pair-values select{min-height:44px;width:100%}.ratio{display:grid;gap:.25rem;margin-top:.6rem;font-variant-numeric:tabular-nums}.ratio-track{height:.55rem;border-radius:4px;background:var(--bg-tertiary);overflow:hidden}.ratio-track span{height:100%;display:block;background:var(--accent-pk)}.batch-investigation{display:grid;gap:.6rem}.report{border-left:4px solid var(--accent-pk);padding:1rem;background:var(--bg-primary)}
+
+/* Scoped to this Game: override editorial spacing without altering the shared shell,
+   tools, lessons, or the reusable chart outside the Airway case. */
+.case{gap:.65rem;line-height:1.55;padding:clamp(.65rem,2vw,1.35rem)}
+.case :global(p),.case :global(h2),.case :global(h3),.case :global(h4),.case :global(figure),.case :global(ul){margin-block:0}
+.case :global(p){line-height:1.55}
+.case-header{display:grid;gap:.45rem}
+.case-header h2{font-size:clamp(1.25rem,3vw,1.7rem);line-height:1.2}
+.sources{font-size:.875rem}
+.sources summary{padding:.2rem 0}
+.progress{display:grid;gap:.3rem}
+.progress-label{font-size:.8rem;color:var(--text-secondary)}
+.map{margin:0;grid-template-columns:repeat(6,minmax(0,1fr));gap:.3rem}
+.map li{padding:.4rem;line-height:1.25;display:flex;align-items:flex-start;gap:.3rem;min-width:0;font-size:.8rem}
+.map li span.stage-label{font-weight:normal}
+.map li.current{background:var(--bg-primary)}
+.case[data-testid] h3[data-testid]{scroll-margin-top:85px;line-height:1.25;font-size:1.2rem}
+.case h3[data-testid]:focus-visible{outline:2px solid var(--accent-pk);outline-offset:3px}
+.brief{color:var(--text-secondary);font-size:.9rem}
+.result-line{padding:.65rem;border-left:3px solid var(--accent-pk);background:var(--bg-primary);font-variant-numeric:tabular-nums}
+.pair-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:.45rem}
+.pair-row,.register,.batch-investigation,.report{padding:.6rem;min-width:0}
+.pair-values{gap:.25rem}
+.pair-values select{font-size:.95rem;padding:.3rem}
+.ratio{margin-top:.35rem}
+.register ul{padding-left:1.3rem}
+.report{display:grid;gap:.65rem}
+.report label{display:grid;gap:.4rem}
+.case :global(.volcano){margin:0;padding:.6rem;gap:.5rem}
+.case :global(.batch-lab){padding:.6rem;gap:.5rem}
+.actions{gap:.4rem}
+@media(max-width:600px){
+ .map li{justify-content:center;align-items:center;font-size:.85rem;padding:.35rem}
+ .stage-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .pair-grid{grid-template-columns:minmax(0,1fr)}
+ .pair-values{grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);align-items:end}
+ .pair-values span{font-size:.9rem}
+ .pair-values label{font-size:.85rem}
+ .case-header h2{font-size:1.3rem}
+ .case :global(svg text){font-size:12px}
+ .case button{padding:.5rem .65rem}
+}
 </style>
