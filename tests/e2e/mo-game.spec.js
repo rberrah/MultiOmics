@@ -86,17 +86,25 @@ test('interpretation mission uses real results and a separate interactive batch 
 test('Airway case carries thresholds and blocks invalid QC/model',async({page})=>{
   await page.goto('/multiomics/game/?lang=en');
   const next=page.getByTestId('airway-next');
+  await page.getByRole('button',{name:'Drug response',exact:true}).click();
   await next.click();
   await expect(next).toBeDisabled();
+  await page.getByTestId('airway-inspect').click();
+  const wrongSD=await page.getByTestId('airway-pair-sd').innerText();
   await page.getByTestId('airway-repair').click();
+  await expect(page.getByTestId('airway-pair-sd')).not.toHaveText(wrongSD);
   await next.click();
   await page.getByTestId('airway-unpaired').click();
   await expect(next).toBeDisabled();
   await page.getByTestId('airway-paired').click();
   await next.click();
-  await page.getByTestId('volcano-q').selectOption({label:'0.01'});
-  await page.getByTestId('volcano-effect').selectOption({label:'1'});
+  await page.getByTestId('airway-plan-q').selectOption({label:'0.01'});
+  await page.getByTestId('airway-plan-effect').selectOption({label:'1'});
+  await page.getByRole('button',{name:'More genes',exact:true}).click();
+  await page.getByTestId('airway-lock').click();
   await expect(page.getByTestId('volcano-selected')).toHaveText('884');
+  await page.getByTestId('volcano-q').selectOption({label:'0.05'});
+  await expect(page.getByTestId('volcano-selected')).toHaveText('1,028');
   await next.click();
   await expect(page.getByTestId('airway-stage')).toHaveText('Sensitivity and limitations');
   await next.click();
@@ -113,7 +121,9 @@ test('Airway interpretation is independently accessible and mobile',async({page}
   await page.goto('/multiomics/game/?lang=en');
   await page.getByRole('button',{name:'Interpret results',exact:true}).click();
   await expect(page.getByTestId('airway-stage')).toHaveText('Analysis and results');
-  await page.getByTestId('volcano-effect').selectOption({label:'2'});
+  await page.getByTestId('airway-plan-effect').selectOption({label:'2'});
+  await page.getByRole('button',{name:'Fewer genes or the same',exact:true}).click();
+  await page.getByTestId('airway-lock').click();
   await page.getByTestId('airway-next').click();
   await page.getByTestId('airway-next').click();
   await expect(page.getByTestId('airway-report-count')).toHaveText('258');
