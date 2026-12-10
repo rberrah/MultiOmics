@@ -428,34 +428,34 @@
     explore: {
       titleFr: 'Explorer la structure multi-omique partagée',
       titleEn: 'Explore the shared multi-omics structure',
-      methodFr: 'ACP multi-blocs équilibrée',
-      methodEn: 'Balanced multi-block PCA',
-      detailFr: 'Les variables les plus informatives de chaque couche sont standardisées et pondérées par bloc afin d’extraire des axes latents communs sans variable cible.',
-      detailEn: 'Top-variable features from each layer are standardized and block-balanced to extract shared latent axes without a target variable.'
+      methodFr: 'ACP mono-omique ou ACP multi-blocs équilibrée',
+      methodEn: 'Single-layer PCA or balanced multi-block PCA',
+      detailFr: 'Explorer la variance et les axes sans cible. Pour plusieurs couches compatibles, la pondération par bloc limite la domination d’une couche. Une séparation visuelle ne démontre ni différence statistique ni mécanisme.',
+      detailEn: 'Explore variance and axes without an outcome. For compatible multiple layers, block weighting limits domination by one layer. Visual separation establishes neither a statistical difference nor a mechanism.'
     },
     groups: {
       titleFr: 'Comparer des groupes biologiques',
       titleEn: 'Compare biological groups',
-      methodFr: 'Inférence déterministe ajustée',
-      methodEn: 'Adjusted deterministic inference',
-      detailFr: 'Ajustement explicite des batches/covariables, contrastes adaptés au design, BH-FDR, relations inter-omiques et convergence Reactome.',
-      detailEn: 'Explicit batch/covariate adjustment, design-aware contrasts, BH-FDR, cross-omics relationships and Reactome convergence.'
+      methodFr: 'Contrastes adaptés au plan et au type de mesures',
+      methodEn: 'Contrasts appropriate to study design and measurement type',
+      detailFr: 'Définir groupes, unité biologique, appariement et lots avant les tests. Les résultats exploratoires du navigateur ne remplacent pas une méthode R adaptée et la correction des tests multiples ne supprime pas la confusion.',
+      detailEn: 'Define groups, biological units, pairing and batches before testing. Exploratory browser results do not replace an appropriate R method; multiple-testing adjustment does not remove confounding.'
     },
     outcome: {
       titleFr: 'Expliquer un outcome clinique ou expérimental',
       titleEn: 'Explain a clinical or experimental outcome',
-      methodFr: 'Régression déterministe selon le type d’outcome',
-      methodEn: 'Outcome-specific deterministic regression',
-      detailFr: 'Régression linéaire, logistique, Poisson, ANCOVA multiclasse ou Cox selon l’outcome, plus validation prédictive nested-CV lorsque possible, avec covariables explicites et BH-FDR.',
-      detailEn: 'Linear, logistic, Poisson, multiclass ANCOVA or Cox models are selected from the declared outcome, with nested-CV prediction when applicable, explicit covariates and BH-FDR.'
+      methodFr: 'Association et, si possible, validation prédictive',
+      methodEn: 'Association and, where feasible, predictive validation',
+      detailFr: 'Préciser le critère, son type, sa temporalité et les covariables. Une association ne prouve pas une prédiction utile ni un effet causal. Évaluer les prédictions sur des sujets distincts avec prétraitements appris dans les plis d’entraînement.',
+      detailEn: 'Specify the endpoint, its type, timing and covariates. Association does not establish useful prediction or a causal effect. Evaluate predictions on separate subjects with learned preprocessing confined to training folds.'
     },
     time: {
       titleFr: 'Étudier l’évolution au cours du temps',
       titleEn: 'Describe change over time',
-      methodFr: 'Workflow longitudinal ajusté au design',
-      methodEn: 'Design-aware longitudinal workflow',
-      detailFr: 'Les mesures répétées utilisent un modèle à intercept aléatoire sujet avec interaction condition × temps, batch et covariables explicites.',
-      detailEn: 'Repeated measurements use a subject random-intercept model with condition × time interaction and explicit batch/covariates.'
+      methodFr: 'Analyse longitudinale adaptée au plan',
+      methodEn: 'Design-aware longitudinal analysis',
+      detailFr: 'Renseigner les identifiants sujets et les temps réels, ainsi que les groupes et lots pertinents. Les mesures d’un même sujet ne sont pas indépendantes ; vérifier le modèle disponible avant toute conclusion.',
+      detailEn: 'Specify subject identifiers and actual measurement times, with relevant groups and batches. Measurements from one subject are not independent; check the available model before drawing conclusions.'
     }
   };
 
@@ -2276,7 +2276,7 @@
   <a class="tool-back" href={resolve('multiomics/')}>← {t('Présentation de l’outil', 'Tool overview')}</a>
   <p class="eyebrow">{t('Prototype expérimental · omique unique ou multi-omique', 'Experimental prototype · single-omics or multi-omics')}</p>
   <h1>{t('Analyser une ou plusieurs omiques et comprendre les résultats.', 'Analyze one or several omics layers and understand the results.')}</h1>
-  <p class="lede">{t('Choisissez ce que vous voulez comprendre, ajoutez vos données et consultez les graphiques. Les vérifications scientifiques restent accessibles.', 'Choose your question, add your data and explore the figures. All scientific checks remain available.')}</p>
+  <p class="lede">{t('Choisissez votre question, ajoutez des données autorisées et consultez les résultats. Le calcul navigateur est exploratoire ; le moteur R connecté permet certaines analyses de référence selon le plan et les données.', 'Choose your question, add authorized data and review results. Browser calculations are exploratory; a connected R engine supports certain reference analyses depending on design and data.')}</p>
   <div class="quick-start" data-testid="multiomics-quick-start">
     <div class="quick-start-copy">
       <strong>{t('Découvrir en 1 clic', 'Explore in one click')}</strong>
@@ -2346,11 +2346,11 @@
     </label>
   </div>
 
-  <details class="simple-disclosure">
-    <summary>{t('Quelle méthode sera utilisée ?', 'Which method will be used?')}</summary>
+  <div class="simple-hint" data-testid="multiomics-objective-guidance" role="status" aria-live="polite">
     <strong>{$language === 'en' ? selectedObjective.methodEn : selectedObjective.methodFr}</strong>
     <p>{$language === 'en' ? selectedObjective.detailEn : selectedObjective.detailFr}</p>
-  </details>
+    <p>{t('Orientation avant import : la méthode réellement disponible dépend des fichiers, du plan et du moteur. Vérifiez le rapport et sa provenance.','Pre-import guidance: the available method depends on the files, study design and engine. Check the report and its provenance.')}</p>
+  </div>
 </section>
 
 
