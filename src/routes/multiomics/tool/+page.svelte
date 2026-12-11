@@ -592,9 +592,15 @@
     const lines = text.split(/\r?\n/).filter((line) => line.trim());
     if (!lines.length) return { delimiter, headers: [], rows: [] };
     const headers = splitDelimitedLine(lines[0], delimiter);
-    const rows = lines.slice(1).map((line) => {
+    if (headers.some((header) => !header) || new Set(headers).size !== headers.length) {
+      throw new Error(t('En-têtes vides ou dupliqués : corrigez le fichier.', 'Empty or duplicate headers: correct the file.'));
+    }
+    const rows = lines.slice(1).map((line, index) => {
       const values = splitDelimitedLine(line, delimiter);
-      return Object.fromEntries(headers.map((header, index) => [header, values[index] ?? '']));
+      if (values.length !== headers.length) {
+        throw new Error(t(`Enregistrement ${index + 2} : nombre de colonnes incorrect.`, `Record ${index + 2}: incorrect column count.`));
+      }
+      return Object.fromEntries(headers.map((header, index) => [header, values[index]]));
     });
     return { delimiter, headers, rows };
   }
