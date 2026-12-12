@@ -76,6 +76,11 @@ test('beginner workflow is browser-first, exploratory and keeps R advanced', asy
   await expect(page.getByTestId('multiomics-results')).toBeVisible({ timeout: 30_000 });
   await expect(page.getByTestId('multiomics-research-bundle-download'))
     .toContainText(/données \+ code R|data \+ R code/i);
+  await expect(page.getByTestId('multiomics-export-scope')).toContainText('ne suffit pas à valider');
+  await expect(page.getByTestId('multiomics-export-privacy')).toContainText('données individuelles et des identifiants');
+  await page.locator('.language-toggle').getByRole('button',{name:'EN',exact:true}).click();
+  await expect(page.getByTestId('multiomics-export-scope')).toContainText('does not by itself validate');
+  await expect(page.getByTestId('multiomics-export-privacy')).toContainText('individual data and identifiers');
 });
 
 test('Readiness text derived from visible metadata is escaped, never injected as HTML', async ({ page }) => {
