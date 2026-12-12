@@ -3454,9 +3454,13 @@ Rscript multiomics-engine/run_backend.R</code></pre>
       </button>
       <a href={resolve('multiomics/learn/')} class="btn btn-outline">{t('Comprendre les figures', 'Understand the figures')}</a>
     </div>
-    <p class="result-reference-note">{t(
-      'R n’est pas nécessaire pour explorer ici. Le ZIP contient les données, paramètres, provenance et scripts R nécessaires pour refaire l’analyse de référence hors du site.',
-      'R is not required to explore here. The ZIP contains the data, settings, provenance and R scripts needed to rerun the reference analysis outside the website.'
+    <p class="result-reference-note" data-testid="multiomics-export-scope">{t(
+      'Le ZIP contient les données, paramètres, provenance et scripts R. L’exécution dans R ne suffit pas à valider le plan d’étude ni la méthode statistique : vérifiez les hypothèses, les contrôles et la concordance du rejeu.',
+      'The ZIP contains data, settings, provenance and R scripts. Running R does not by itself validate the study design or statistical method: check assumptions, controls and replay agreement.'
+    )}</p>
+    <p class="note" data-testid="multiomics-export-privacy">{t(
+      'Les exports complets peuvent contenir des données individuelles et des identifiants. Avant de les partager, vérifiez les droits de réutilisation, la pseudonymisation et les règles de confidentialité ; stockez les fichiers en lieu sûr.',
+      'Complete exports may contain individual data and identifiers. Before sharing, check reuse rights, pseudonymization and privacy requirements; store files securely.'
     )}</p>
   </div>
 
