@@ -2319,7 +2319,7 @@
   <div class="form-grid">
     <label class="wide">
       <span>{t('Objectif principal', 'Main objective')}</span>
-      <select value={objective} onchange={chooseSimpleObjective}>
+      <select value={objective} onchange={chooseSimpleObjective} aria-label={t('Objectif principal', 'Main objective')}>
         <option value="explore">{t('Découvrir ce qui varie dans mes données', 'Explore what varies in my data')}</option>
         <option value="groups">{t('Comparer des groupes (ex. traité / témoin)', 'Compare groups (e.g. treatment / control)')}</option>
         <option value="outcome">{t('Relier les mesures à un résultat (ex. réponse)', 'Relate measurements to an outcome (e.g. response)')}</option>
