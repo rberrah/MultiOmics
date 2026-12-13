@@ -26,8 +26,8 @@
       en: 'Link data to an endpoint',
       methodFr: 'Association avec un critère',
       methodEn: 'Association with an endpoint',
-      detailFr: 'Selon le type de critère, l’outil choisit automatiquement le modèle statistique adapté : continu, oui/non, comptage, plusieurs catégories ou survie.',
-      detailEn: 'Depending on the endpoint type, the tool automatically selects the appropriate statistical model: continuous, yes/no, count, multiclass or survival.'
+      detailFr: 'Le type de critère oriente les méthodes disponibles : continu, oui/non, comptage, plusieurs catégories ou survie. Vérifiez la temporalité, le plan et la provenance des résultats.',
+      detailEn: 'Endpoint type guides available methods: continuous, yes/no, count, multiclass or survival. Check timing, study design and result provenance.'
     },
     {
       fr: 'Étudier l’évolution dans le temps',
@@ -178,7 +178,7 @@
   <div class="section-head">
     <div>
       <p class="eyebrow">{t('Principe', 'Principle')}</p>
-      <h2>{t('Votre question scientifique choisit l’analyse', 'Your scientific question selects the analysis')}</h2>
+      <h2>{t('Votre question scientifique oriente l’analyse', 'Your scientific question guides the analysis')}</h2>
     </div>
     <p>{t('Vous décrivez l’étude et les données. Le moteur choisit ensuite une branche d’analyse selon des règles fixes et explicables.', 'You describe the study and data. The engine then selects an analysis branch using fixed, explainable rules.')}</p>
   </div>
