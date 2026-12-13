@@ -1,8 +1,11 @@
 import {test,expect} from '@playwright/test';
 import AxeBuilder from '@axe-core/playwright';
-for(const [lang,width] of [['fr',320],['en',390],['fr',1440],['en',1440]]){
+/** @type {Array<['fr'|'en', number]>} */
+const configurations = [['fr',320],['en',390],['fr',1440],['en',1440]];
+for(const [lang,width] of configurations){
  test('Omics tool question-specific guidance '+lang+' '+width,async({page},info)=>{
   await page.setViewportSize({width,height:900});
+  /** @type {string[]} */
   const errors=[];page.on('pageerror',e=>errors.push(String(e)));
   const response=await page.goto('/multiomics/tool/?lang='+lang);expect(response?.ok()).toBe(true);
   await page.waitForFunction(()=>document.documentElement.dataset.pmxMultiomicsHydrated==='true');
