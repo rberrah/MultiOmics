@@ -2308,7 +2308,7 @@
 </section>
 
 <section class="panel">
-  <div class="section-head">
+  <div class="section-head" data-testid="multiomics-objective-heading">
     <div>
       <p class="eyebrow">{t('1 · Votre question', '1 · Your question')}</p>
       <h2>{t('À quelle question l’expérience doit-elle répondre ?', 'What should the experiment answer?')}</h2>
@@ -2319,12 +2319,13 @@
   <div class="form-grid">
     <label class="wide">
       <span>{t('Objectif principal', 'Main objective')}</span>
-      <select value={objective} onchange={chooseSimpleObjective} aria-label={t('Objectif principal', 'Main objective')}>
-        <option value="explore">{t('Découvrir ce qui varie dans mes données', 'Explore what varies in my data')}</option>
-        <option value="groups">{t('Comparer des groupes (ex. traité / témoin)', 'Compare groups (e.g. treatment / control)')}</option>
-        <option value="outcome">{t('Relier les mesures à un résultat (ex. réponse)', 'Relate measurements to an outcome (e.g. response)')}</option>
-        <option value="time">{t('Observer les changements dans le temps', 'Track changes over time')}</option>
+      <select value={objective} onchange={chooseSimpleObjective} aria-label={t('Objectif principal', 'Main objective')} aria-describedby="objective-description">
+        <option value="explore">{t('Explorer la variation', 'Explore variation')}</option>
+        <option value="groups">{t('Comparer des groupes', 'Compare groups')}</option>
+        <option value="outcome">{t('Relier à un résultat', 'Relate to an outcome')}</option>
+        <option value="time">{t('Étudier le temps', 'Study changes over time')}</option>
       </select>
+      <span class="objective-description" id="objective-description" data-testid="multiomics-objective-description">{objective === 'explore' ? t('Découvrir ce qui varie dans mes données', 'Explore what varies in my data') : objective === 'groups' ? t('Comparer des groupes (ex. traité / témoin)', 'Compare groups (e.g. treatment / control)') : objective === 'outcome' ? t('Relier les mesures à un résultat (ex. réponse)', 'Relate measurements to an outcome (e.g. response)') : t('Observer les changements dans le temps', 'Track changes over time')}</span>
     </label>
 
     <details class="inline-optional">
@@ -4676,6 +4677,17 @@ Rscript multiomics-engine/run_backend.R</code></pre>
     border-radius: 50%;
     border: 1px solid var(--border-strong);
     color: var(--text-primary);
+  }
+
+  .objective-description {
+    font-weight: 400 !important;
+    color: var(--text-secondary);
+    font-size: .9rem;
+    overflow-wrap: anywhere;
+  }
+
+  [data-testid="multiomics-objective-heading"], [data-testid="multiomics-objective-guidance"] {
+    scroll-margin-top: calc(var(--header-h, 59px) + 32px);
   }
 
   .simple-hint {
