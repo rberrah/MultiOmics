@@ -23,7 +23,7 @@ for(const [lang,width] of configurations){
   const description=page.getByTestId('multiomics-objective-description');
   const heading=page.getByTestId('multiomics-objective-heading');
   await heading.evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
-  await expect.poll(()=>heading.evaluate(el=>el.getBoundingClientRect().top>=document.querySelector('[data-testid="site-header"]').getBoundingClientRect().bottom-1)).toBe(true);
+  await expect.poll(()=>heading.evaluate(el=>{const header=document.querySelector('[data-testid="site-header"]');return header!==null && el.getBoundingClientRect().top>=header.getBoundingClientRect().bottom-1;})).toBe(true);
   for(const [index,[key,title,limit]] of phrases[lang].entries()){
    await objective.selectOption(key);
    await expect(description).toHaveText(fullLabels[lang][index]);
