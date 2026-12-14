@@ -15,8 +15,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 35
     steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-node@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
           cache: npm
@@ -42,7 +42,7 @@ jobs:
         run: npx playwright test --config playwright.multiomics.config.js tests/e2e/multiomics-methods-learning.spec.js tests/e2e/multiomics-contrast.spec.js tests/e2e/multiomics-shell.spec.js tests/e2e/multiomics-hydration.spec.js tests/e2e/multiomics-single-omic.spec.js tests/e2e/multiomics-beginner-clarity.spec.js tests/e2e/multiomics-provenance.spec.js tests/e2e/multiomics-scientific-summary-safety.spec.js tests/e2e/multiomics-r-health-preflight.spec.js tests/e2e/multiomics-confirmatory-native-gate.spec.js tests/e2e/mo-game.spec.js tests/e2e/mo-practice.spec.js tests/e2e/multiomics-objective-guidance.spec.js --workers=1 --retries=0
       - name: Retain Airway pilot interaction screenshots (review only)
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: airway-pilot-interaction-screenshots
           path: test-results/airway-pilot/
@@ -50,7 +50,7 @@ jobs:
           retention-days: 30
       - name: Retain Nutrimouse investigation screenshots (review only)
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: nutrimouse-investigation-screenshots
           path: test-results/nutrimouse-pilot/
@@ -58,7 +58,7 @@ jobs:
           retention-days: 30
       - name: Retain objective-guidance screenshots (review only)
         if: always()
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: multiomics-objective-guidance-screenshots
           path: test-results/**/objective-guidance.png
@@ -72,7 +72,7 @@ jobs:
       - name: Exercise portable downloaded bundle in real desktop/mobile browser
         run: npx playwright test --config playwright.portable.config.js --workers=1 --retries=0
       - name: Publish independently usable browser package as Actions artifact
-        uses: actions/upload-artifact@v6
+        uses: actions/upload-artifact@v7
         with:
           name: MultiOmics-portable-web-${{ github.sha }}
           path: |
@@ -133,7 +133,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
       - uses: r-lib/actions/setup-r@v2
         with:
           use-public-rspm: true
