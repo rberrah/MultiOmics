@@ -123,7 +123,14 @@ test('Airway case carries thresholds and blocks invalid QC/model',async({page})=
   await expect(page.getByTestId('volcano-selected')).toHaveText('1,028');
   await next.click();
   await expect(page.getByTestId('airway-stage')).toHaveText('Sensitivity and limitations');
+  await expect(next).toBeDisabled();
+  await page.getByTestId('airway-followup-technical').click();
+  await expect(page.getByTestId('airway-followup-feedback')).toContainText('targets another question');
+  await expect(next).toBeDisabled();
+  await page.getByTestId('airway-followup-drug').click();
+  await expect(page.getByTestId('airway-followup-feedback')).toContainText('directly addresses your uncertainty');
   await next.click();
+  await expect(page.getByTestId('airway-followup-report')).toContainText('Repeat the treated/control contrast');
   await expect(page.getByTestId('airway-report-count')).toHaveText('884');
   await page.reload();
   await expect(page.getByTestId('airway-report-count')).toHaveText('884');
@@ -219,7 +226,7 @@ for(const [width,lang,theme] of airwayEvidenceConfigs){
   await page.getByTestId('airway-plan-effect').selectOption('2');
   await c.getByRole('button',{name:lang==='fr'?'Plus de gènes':'More genes',exact:true}).click();
   await page.getByTestId('airway-lock').click();await screenshot('07-frozen');
-  await next.click();await screenshot('08-sensitivity');await next.click();
+  await next.click();await expect(next).toBeDisabled();await c.getByTestId('airway-followup-cell').click();await expect(next).toBeDisabled();await screenshot('08a-alternative-followup');await c.getByTestId('airway-followup-technical').click();await expect(next).toBeEnabled();await screenshot('08-sensitivity');await next.click();await expect(c.getByTestId('airway-followup-report')).toContainText(lang==='fr'?'Auditer les bibliothèques':'Audit libraries');
   await c.locator('textarea').fill(lang==='fr'?'Expression de CRISPLD2, pas de preuve clinique.':'CRISPLD2 expression, no clinical proof.');
   await c.locator('.report summary').click();await screenshot('09-report');
  });

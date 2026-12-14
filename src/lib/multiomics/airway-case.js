@@ -7,7 +7,7 @@ export function validMapping(m){return Array.isArray(m)&&m.length===4&&m.every(x
 export function matches(m){return m.filter((x,i)=>x===i).length;}
 /** @param {number[]} m @param {number} row @param {number} sample */
 export function swapAssignment(m,row,sample){if(!validMapping(m)||!Number.isInteger(row)||row<0||row>=4||!m.includes(sample))throw new RangeError('Invalid assignment');const out=[...m];const other=out.indexOf(sample);[out[row],out[other]]=[out[other],out[row]];return out;}
-export const defaults = (/** @type {boolean} */ review=false) => ({step:review?3:0, aligned:review, mapping:review?identityMapping():initialMapping(), verified:review, method:review?'paired':'', q:1, effect:0, inspected:false, hypothesis:'', prediction:'', locked:false, conclusion:''});
+export const defaults = (/** @type {boolean} */ review=false) => ({step:review?3:0, aligned:review, mapping:review?identityMapping():initialMapping(), verified:review, method:review?'paired':'', q:1, effect:0, inspected:false, hypothesis:'', prediction:'', locked:false, followup:'', conclusion:''});
 /** @param {unknown} raw @param {boolean} review */
 export function restore(raw,review=false){
   const d=defaults(review);
@@ -27,8 +27,10 @@ export function restore(raw,review=false){
   const hypothesis=['drug','cell','technical'].includes(String(x.hypothesis))?String(x.hypothesis):'';
   if(!review&&!hypothesis)step=0;
   const prediction=typeof x.prediction==='string'?x.prediction.slice(0,80):'';
+  const followup=['drug','cell','technical'].includes(String(x.followup))?String(x.followup):'';
+  if(!review&&step>4&&followup!==hypothesis)step=4;
   const conclusion=typeof x.conclusion==='string'?x.conclusion.slice(0,4000):'';
-  return {step,aligned,mapping,verified,method,q,effect,inspected:x.inspected===true,hypothesis,prediction,locked,conclusion};
+  return {step,aligned,mapping,verified,method,q,effect,inspected:x.inspected===true,hypothesis,prediction,locked,followup,conclusion};
 }
 /** @param {ReturnType<typeof defaults>} s */
 export function canAdvance(s){
@@ -36,6 +38,7 @@ export function canAdvance(s){
   if(s.step===1)return s.aligned&&s.verified&&s.inspected;
   if(s.step===2)return s.aligned&&s.verified&&s.method==='paired';
   if(s.step===3)return s.locked;
+  if(s.step===4)return !s.hypothesis||s.followup===s.hypothesis;
   return s.step<5;
 }
 /** @param {ReturnType<typeof defaults>} s */
