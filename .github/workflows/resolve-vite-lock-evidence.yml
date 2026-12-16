@@ -1,0 +1,34 @@
+name: Resolve patched Vite lockfile (isolated evidence)
+on:
+  push:
+    branches: [security/resolve-vite-lock-20261216]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  resolve:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - name: Resolve patched dependency without executing lifecycle scripts
+        run: |
+          npm install --package-lock-only --ignore-scripts --save-dev --save-prefix="^" vite@8.3.7
+          node -e "const l=require('./package-lock.json'); const v=l.packages['node_modules/vite']; const r=l.packages['node_modules/rolldown']; if(v.version!=='8.3.7'||!r||r.version.split('.').map(Number)[0]!==1||Number(r.version.split('.')[1])<2||(Number(r.version.split('.')[1])===2&&Number(r.version.split('.')[2])<17))throw Error('Missing patched versions'); console.log(JSON.stringify({vite:v.version,rolldown:r?.version}));"
+          git diff --stat
+          npm audit --audit-level=low
+      - name: Preserve generated dependency files for independent review
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: patched-vite-lockfile
+          path: |
+            package.json
+            package-lock.json
+          if-no-files-found: error
+          retention-days: 7
