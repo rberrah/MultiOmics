@@ -179,5 +179,8 @@
  .case-header h2{font-size:1.3rem}
  .case :global(svg text){font-size:12px}
  .case button{padding:.5rem .65rem}
+ .choices{display:grid;grid-template-columns:minmax(0,1fr)}
+ .choices button{width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:left}
+ .choices button[aria-pressed=true]{background:var(--bg-tertiary);font-weight:600}
 }
 </style>
