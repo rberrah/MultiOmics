@@ -192,6 +192,7 @@ for(const [width,lang,theme] of airwayEvidenceConfigs){
   /** @param {string} name */
   const screenshot=async name=>{expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(2);await c.screenshot({path:`test-results/airway-pilot/${width}-${lang}-${theme}-${name}.png`,style:'[data-testid="site-header"] { visibility: hidden !important; }'});};
   // Measure actual viewport geometry after each navigation, with the shell visible.
+  /** @param {import('@playwright/test').Locator} control */
   const navigate=async control=>{
    await expect(page.getByTestId('site-header')).toBeVisible();
    await control.click();
