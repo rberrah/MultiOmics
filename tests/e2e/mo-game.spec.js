@@ -191,15 +191,20 @@ for(const [width,lang,theme] of airwayEvidenceConfigs){
   const c=page.getByTestId('airway-case'),next=page.getByTestId('airway-next');
   /** @param {string} name */
   const screenshot=async name=>{expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(2);await c.screenshot({path:`test-results/airway-pilot/${width}-${lang}-${theme}-${name}.png`,style:'[data-testid="site-header"] { visibility: hidden !important; }'});};
-  // Verify every forward transition against the actual sticky shell, not just focus.
-  const advance=async()=>{
-    await expect(page.getByTestId('site-header')).toBeVisible();
-   await next.click();const heading=page.getByTestId('airway-stage');await expect(heading).toBeFocused();
+  // Measure actual viewport geometry after each navigation, with the shell visible.
+  const navigate=async control=>{
+   await expect(page.getByTestId('site-header')).toBeVisible();
+   await control.click();
+   const heading=page.getByTestId('airway-stage');await expect(heading).toBeFocused();
    await expect.poll(async()=>heading.evaluate(el=>{
-    const rect=el.getBoundingClientRect(),header=document.querySelector('[data-testid="site-header"]')?.getBoundingClientRect();
-    return rect.top>=Math.max(0,header?.bottom??0)-1&&rect.bottom<=window.innerHeight&&rect.top<window.innerHeight/2;
+    const header=document.querySelector('[data-testid="site-header"]');
+    const progress=document.querySelector('[data-testid="airway-progress"]');
+    if(!header||!progress)return false;
+    const h=header.getBoundingClientRect(),p=progress.getBoundingClientRect(),r=el.getBoundingClientRect();
+    return p.top>=Math.max(0,h.bottom)-1&&p.bottom<=r.top+1&&r.bottom<=window.innerHeight&&r.top>=h.bottom-1;
    })).toBe(true);
   };
+  const advance=()=>navigate(next);
   await expect(page.locator('html')).toHaveAttribute('data-theme',theme);
   await screenshot('01-mission');
   const missionHeight=await c.evaluate(e=>e.getBoundingClientRect().height);
@@ -251,6 +256,11 @@ for(const [width,lang,theme] of airwayEvidenceConfigs){
   await page.reload();await expect(report.locator('textarea')).toHaveValue(draft);
   await report.locator('details summary').click();await expect(rubric).toBeVisible();
   await report.locator('textarea').fill('');await expect(rubric).toHaveCount(0);
+  await navigate(page.getByTestId('airway-back'));
+  await advance();
+  await navigate(page.getByTestId('airway-reset'));
+  await expect(next).toBeDisabled();
+  await page.screenshot({path:`test-results/airway-pilot/${width}-${lang}-${theme}-viewport-reset.png`});
  });
 }
 
