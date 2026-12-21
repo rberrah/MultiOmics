@@ -4,7 +4,7 @@
   import data from '#lib/multiomics/public-game-evidence/measurements.json';
   import volcano from '#lib/multiomics/public-game-evidence/airway-volcano.json';
   import AirwayVolcano from '#lib/components/AirwayVolcano.svelte';
-  import {defaults,restore,canAdvance,advance,summarize,pairingExperiment,swapAssignment,matches} from '#lib/multiomics/airway-case.js';
+  import {defaults,restore,canAdvance,advance,summarize,pairingExperiment,swapAssignment,matches,correctQcChoice,changeHypothesis,chooseQc} from '#lib/multiomics/airway-case.js';
   import GameBatchLab from '#lib/components/GameBatchLab.svelte';
   export let review=false;
   let batchPrediction='', showBatch=false, showRegister=false, checked=false;
@@ -19,6 +19,15 @@
   $: summary=summarize(volcano,q,effect);
   $: allowed=canAdvance(state);
   $: pairing=pairingExperiment(pairs,state.mapping);
+  $: positive=pairing.differences.filter(d=>d>0).length;
+  $: range=Math.max(...pairing.differences)-Math.min(...pairing.differences);
+  const qcOptions={
+    drug:[['all-positive','Les quatre log-rapports bruts sont positifs','All four raw log-ratios are positive'],['mixed','Les log-rapports ont des signes différents','The log-ratios have mixed signs'],['normalized','Les quatre valeurs prouvent un effet normalisé','These values establish a normalized effect']],
+    cell:[['vary','Les amplitudes varient, descriptivement','The magnitudes differ, descriptively'],['identical','Toutes les amplitudes sont identiques','All magnitudes are identical'],['interaction','Une interaction traitement × lignée est démontrée','A treatment × cell line interaction is established']],
+    technical:[['tracking','La traçabilité indépendante valide les paires','Independent tracking verifies the pairs'],['low-sd','La plus faible dispersion valide les paires','Lowest spread verifies the pairs'],['normalized','Les ratios valident la normalisation','The ratios validate normalization']]
+  };
+  $: selectedQc=qcOptions[/** @type {keyof typeof qcOptions} */(state.hypothesis)]??[];
+  $: qcCorrect=correctQcChoice(state.hypothesis,state.qcChoice);
   onMount(()=>{
     try{state=restore(JSON.parse(localStorage.getItem('mo-airway-case-v3-'+(review?'review':'full'))||'null'),review);}catch{state=defaults(review);}
     q=state.q;effect=state.effect;ready=true;
@@ -41,7 +50,7 @@
   function back(){state={...state,step:Math.max(review?3:0,state.step-1)};void focusStage();}
   function reset(){state=defaults(review);q=state.q;effect=state.effect;batchPrediction='';showBatch=false;showRegister=false;checked=false;void focusStage();}
   /** @param {number} row @param {number} sample */
-  function assign(row,sample){const mapping=swapAssignment(state.mapping,row,sample);state={...state,mapping,aligned:matches(mapping)===4,verified:false,locked:false,method:'',prediction:'',followup:'',conclusion:''};checked=false;}
+  function assign(row,sample){const mapping=swapAssignment(state.mapping,row,sample);state={...state,mapping,aligned:matches(mapping)===4,verified:false,qcChoice:'',locked:false,method:'',prediction:'',followup:'',conclusion:''};checked=false;}
   function verify(){checked=true;state={...state,verified:matches(state.mapping)===4};}
 </script>
 <section class="case" data-testid="airway-case">
@@ -55,9 +64,17 @@
   {#if state.step===0}
     <p>{t('Un laboratoire observe des variations de comptages RNA-seq après exposition à la dexaméthasone (1 µM, 18 h). Quatre lignées humaines de muscle lisse des voies aériennes ont chacune fourni un échantillon traité et un témoin. Est-ce une réponse au médicament ou une différence entre lignées ou mesures ?','A laboratory observes RNA-seq count changes after dexamethasone (1 µM, 18 h). Four human airway smooth muscle cell lines each provided a treated and untreated sample. Is this a drug response or a difference between cell lines or measurements?')}</p>
     <p>{t('Première hypothèse à examiner :','First hypothesis to investigate:')}</p>
-    <div class="choices">{#each [['drug','Réponse au médicament','Drug response'],['cell','Différences entre lignées','Differences between cell lines'],['technical','Variation technique','Technical variation']] as choice}<button aria-pressed={state.hypothesis===choice[0]} onclick={()=>state={...state,hypothesis:choice[0],followup:state.hypothesis===choice[0]?state.followup:'',conclusion:state.hypothesis===choice[0]?state.conclusion:''}}>{t(choice[1],choice[2])}</button>{/each}</div>
+    <div class="choices">{#each [['drug','Réponse au médicament','Drug response'],['cell','Différences entre lignées','Differences between cell lines'],['technical','Variation technique','Technical variation']] as choice}<button aria-pressed={state.hypothesis===choice[0]} onclick={()=>state=changeHypothesis(state,choice[0])}>{t(choice[1],choice[2])}</button>{/each}</div>
     <p class="brief">{t('Votre dossier : huit mesures, un extrait Airway.','Your case file: eight assays, one Airway extract.')}</p>
   {:else if state.step===1}
+    {#if state.hypothesis}
+      <section class="batch-investigation" data-testid="airway-hypothesis-qc">
+        <h4>{t('Investigation prioritaire','Priority investigation')}</h4>
+        {#if state.hypothesis==='drug'}<p>{t('Examinez le sens des quatre log-rapports après vérification des paires : une réponse moyenne ne garantit pas une réponse identique dans chaque lignée.','Inspect the direction of all four log-ratios after verifying pairs: an average response does not guarantee identical responses in every line.')}</p>
+        {:else if state.hypothesis==='cell'}<p>{t('Comparez la dispersion des quatre log-rapports vérifiés. Une dispersion descriptive ne démontre pas une interaction.','Compare the spread of the four verified log-ratios. Descriptive spread does not establish an interaction.')}</p>
+        {:else}<p>{t('Priorisez le registre indépendant des comptages. Les tailles de bibliothèque et diagnostics de normalisation manquent : ne déduisez pas leur qualité des ratios.','Prioritize the tracking record independent of counts. Library sizes and normalization diagnostics are missing: do not infer their quality from ratios.')}</p>{/if}
+      </section>
+    {/if}
     <p>{t('Le laboratoire vous transmet cette fiche pédagogique (identifiants possiblement erronés) et les comptages bruts réels de CRISPLD2. Comparez les mesures attribuées à une même lignée.','The laboratory supplies this teaching sample sheet (identifiers may be wrong) and real raw CRISPLD2 counts. Compare measurements assigned to the same cell line.')}</p>
     <p class="brief">{t('T1–T4 : alias fictifs, non GEO. Choisir un tube échange deux attributions.','T1–T4: fictional aliases, not GEO IDs. Selecting a tube swaps two assignments.')}</p>
     <div class="pair-grid" data-testid="airway-pair-grid">
@@ -78,8 +95,33 @@
       <button data-testid="airway-verify" onclick={verify}>{t('Vérifier mon appariement','Check my assignment')}</button>
       {#if checked||state.verified}<p role="status" data-testid="airway-qc-result"><strong>{matches(state.mapping)}/4</strong> {state.verified?t('correspondances vérifiées. Une dispersion ou une erreur-type plus faible ne prouve pas que les paires sont correctes : un mauvais appariement peut sembler plus précis. Seule la traçabilité indépendante des comptages permet de vérifier les attributions.','matches verified. Lower spread or standard error does not establish correct pairing: an incorrect assignment can appear more precise. Verify assignments using the tracking record independently of the counts.'):t('correspondances. Conservez les comptages et révisez les attributions à partir de la traçabilité.','matches. Keep the counts and revise assignments using the tracking record.')}</p>{/if}
     {/if}
+    {#if state.verified&&state.inspected&&state.hypothesis}
+      <section class="batch-investigation" data-testid="airway-qc-decision">
+        <h4>{t('Décider à partir des paires vérifiées','Decide from the verified pairs')}</h4>
+        <p>{state.hypothesis==='drug'?t('Quel constat sur le sens des écarts bruts est défendable ?','Which statement about the direction of raw differences is defensible?'):state.hypothesis==='cell'?t('Que peut-on conclure sur leurs amplitudes ?','What do their magnitudes establish?'):t('Quelle preuve établit effectivement la correspondance des tubes ?','Which evidence actually establishes tube assignment?')}</p>
+        <div class="choices">{#each selectedQc as option}<button data-testid={'airway-qc-'+option[0]} aria-pressed={state.qcChoice===option[0]} onclick={()=>state=chooseQc(state,option[0])}>{t(option[1],option[2])}</button>{/each}</div>
+        {#if state.qcChoice}
+          <div class="result-line" role="status" data-testid="airway-qc-feedback">
+            <p><strong>{qcCorrect?t('Justifié.','Justified.'):t('À réviser.','Revise your choice.')}</strong>
+            {#if state.hypothesis==='drug'}
+              {t('Nombre de rapports log₂(T/C) positifs :','Number of positive log₂(T/C) ratios:')} {positive}/4.
+              {state.qcChoice==='mixed'?t(' Les signes observés ne sont pas mixtes.',' The observed signs are not mixed.'):state.qcChoice==='normalized'?t(' Les comptages bruts ne sont pas normalisés.',' Raw counts are not normalized.'):t(' Le sens est cohérent dans ces quatre paires.',' The direction is consistent in these four pairs.')}
+              {t(' Ce descriptif ne prouve ni un effet normalisé ni une généralisation à d’autres lignées.',' This description establishes neither a normalized effect nor generalization to other cell lines.')}
+            {:else if state.hypothesis==='cell'}
+              {t('Étendue des quatre log-rapports bruts :','Range of the four raw log-ratios:')} {fmt.format(range)}.
+              {state.qcChoice==='identical'?t(' Une étendue non nulle contredit des amplitudes identiques.',' A nonzero range contradicts identical magnitudes.'):state.qcChoice==='interaction'?t(' Avec une mesure par condition et lignée, un modèle d’interaction complet est saturé.',' With one assay per condition and line, a full interaction model is saturated.'):t(' Les amplitudes observées diffèrent.',' The observed magnitudes differ.')}
+              {t(' La dispersion descriptive ne constitue pas un test d’interaction.',' Descriptive spread is not an interaction test.')}
+            {:else}
+              {state.qcChoice==='tracking'?t(' Le registre indépendant établit les quatre correspondances.',' The independent tracking record establishes all four matches.'):state.qcChoice==='low-sd'?t(' Un appariement incorrect peut donner une dispersion plus faible : elle ne vérifie pas l’identité des tubes.',' An incorrect assignment can yield lower spread: spread does not verify tube identity.'):t(' Les ratios seuls ne renseignent pas la normalisation des bibliothèques.',' Ratios alone do not establish library normalization.')}
+              {t(' Les diagnostics de bibliothèque et la mesure orthogonale manquent.',' Library diagnostics and an orthogonal assay are missing.')}
+            {/if}</p>
+          </div>
+        {/if}
+      </section>
+    {/if}
     <details><summary>{t('Que manque-t-il au contrôle qualité ?','What is missing from quality control?')}</summary><p>{t('Les séquences, tailles de bibliothèque, diagnostics de normalisation et matrice complète ne sont pas fournis dans cet extrait. Les log-rapports bruts ne constituent pas une analyse différentielle.','Reads, library sizes, normalization diagnostics and the complete matrix are not provided in this extract. Raw log-ratios are not differential analysis.')}</p></details>
   {:else if state.step===2}
+    {#if state.hypothesis}<p class="brief" data-testid="airway-hypothesis-model">{state.hypothesis==='drug'?t('Cible : effet moyen du traitement ajusté sur la lignée.','Target: average treatment effect adjusted for cell line.'):state.hypothesis==='cell'?t('Cible : hétérogénéité de réponse. Le modèle additif disponible ne teste pas une interaction ; avec une mesure par condition et lignée, le modèle complet est saturé.','Target: response heterogeneity. The available additive model does not test interaction; with one assay per condition and line, the full model is saturated.'):t('Cible : distinguer signal et artefact. Le modèle apparié ne corrige pas un lot inconnu ou confondu avec le traitement.','Target: distinguish signal from artifact. The paired model does not correct an unknown batch or one confounded with treatment.')}</p>{/if}
     <p>{t('Faut-il comparer deux groupes indépendants ou tenir compte de la lignée ? Essayez les deux stratégies sur le même extrait.','Should we compare independent groups or account for cell line? Try both strategies on the same extract.')}</p>
     <div class="choices"><button data-testid="airway-unpaired" aria-pressed={state.method==='unpaired'} onclick={()=>state={...state,method:'unpaired',locked:false,prediction:'',followup:'',conclusion:''}}>~ dex</button><button data-testid="airway-paired" aria-pressed={state.method==='paired'} onclick={()=>state={...state,method:'paired'}}>~ cell + dex</button></div>
     {#if state.method}
@@ -131,6 +173,8 @@
     <p>q BH ≤ {fmt.format(summary.q)} · |log2FC| ≥ {fmt.format(summary.effect)} · <strong data-testid="airway-report-count">{fmt.format(summary.count)}</strong> / 17 199 {t('gènes retenus','genes retained')}.</p>
     <p>CRISPLD2 : log2FC = {fmt.format(volcano.marker.log2FC)} · q = 2.05 × 10⁻⁴⁵ · {t('rapport estimé','fitted ratio')} ≈ {fmt.format(summary.fold)}.</p>
     {#if state.hypothesis}<p data-testid="airway-followup-report">{t('Hypothèse initiale : ','Initial hypothesis: ')}<strong>{t(hypotheses.find(h=>h[0]===state.hypothesis)?.[1]??'',hypotheses.find(h=>h[0]===state.hypothesis)?.[2]??'')}</strong> · {t('Expérience proposée, non réalisée : ','Proposed experiment, not performed: ')}{t(followups.find(h=>h[0]===state.followup)?.[1]??'',followups.find(h=>h[0]===state.followup)?.[2]??'')}</p>{/if}
+    {#if state.hypothesis}<p data-testid="airway-qc-report">{t('Constat QC vérifié :','Verified QC finding:')} {state.hypothesis==='drug'?positive+'/4 '+t('log-rapports bruts positifs (descriptif).','positive raw log-ratios (descriptive).'):state.hypothesis==='cell'?t('Étendue des log-rapports : ','Log-ratio range: ')+fmt.format(range)+t(' ; pas de test d’interaction.','; not an interaction test.'):t('Registre : 4/4 correspondances ; normalisation non vérifiée.','Record: 4/4 matches; normalization not verified.')}</p>{/if}
+    {#if state.hypothesis}<p data-testid="airway-hypothesis-limit">{state.hypothesis==='drug'?t('Limite prioritaire : réplication biologique indépendante non disponible.','Priority limitation: independent biological replication unavailable.'):state.hypothesis==='cell'?t('Limite prioritaire : interaction non estimée par le contraste additif fourni.','Priority limitation: interaction not estimated by the supplied additive contrast.'):t('Limite prioritaire : qualité analytique non établie par cet extrait.','Priority limitation: analytical quality not established by this extract.')}</p>{/if}
     <label>{t('Votre interprétation : que soutiennent les résultats, quelles limites persistent et quelle expérience proposer ?','Your interpretation: what do the results support, what limitations remain, and what experiment would you propose?')}<textarea rows="5" maxlength="4000" value={state.conclusion} oninput={e=>state={...state,conclusion:e.currentTarget.value}}></textarea></label>
     <details><summary>{t('Comparer avec les éléments de référence','Compare with reference interpretation')}</summary>
     {#if !state.conclusion.trim()}<p>{t('Rédigez d’abord votre interprétation ; la correction n’est pas une note.','Draft your interpretation first; the reference is not a grade.')}</p>{:else}<p>{t('Ce contraste soutient une augmentation de l’expression de CRISPLD2 sous dexaméthasone dans ces lignées. Il ne démontre ni mécanisme causal individuel, ni efficacité clinique, ni validation externe.','This contrast supports increased CRISPLD2 expression under dexamethasone in these lines. It establishes neither an individual causal mechanism, clinical effectiveness nor external validation.')}</p><p>{t('Pour distinguer une modulation transcriptionnelle d’un mécanisme fonctionnel, une mesure de protéine et une perturbation ciblée seraient des expériences complémentaires à discuter ; elles ne sont pas présentes dans ce dossier.','To distinguish transcriptional modulation from a functional mechanism, protein measurement and a targeted perturbation are possible follow-up experiments to discuss; neither is present in this case.')}</p>

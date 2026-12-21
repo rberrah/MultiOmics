@@ -102,6 +102,12 @@ test('Airway case carries thresholds and blocks invalid QC/model',async({page})=
   await page.getByTestId('airway-verify').click();
   await expect(page.getByTestId('airway-qc-result')).toContainText('4/4');
   await expect(page.getByTestId('airway-pair-sd')).not.toHaveText(wrongSD);
+  await expect(next).toBeDisabled();
+  await page.getByTestId('airway-qc-mixed').click();
+  await expect(page.getByTestId('airway-qc-feedback')).toContainText('4/4');
+  await expect(next).toBeDisabled();
+  await page.getByTestId('airway-qc-all-positive').click();
+  await expect(next).toBeEnabled();
   await next.click();
   await page.getByTestId('airway-unpaired').click();
   await expect(next).toBeDisabled();
@@ -227,10 +233,15 @@ for(const [width,lang,theme] of airwayEvidenceConfigs){
   await page.getByTestId('airway-verify').click();
   await expect(page.getByTestId('airway-qc-result')).toContainText('4/4');
   await expect(page.getByTestId('airway-qc-result')).toContainText(lang==='fr'?'un mauvais appariement peut sembler plus précis':'an incorrect assignment can appear more precise');
+  await expect(next).toBeDisabled();
+  await c.getByTestId('airway-qc-low-sd').click();await expect(next).toBeDisabled();
+  await expect(c.getByTestId('airway-qc-feedback')).toContainText(lang==='fr'?'À réviser':'Revise your choice');
+  await c.getByTestId('airway-qc-tracking').click();await expect(next).toBeEnabled();
+  await expect(c.getByTestId('airway-qc-feedback')).toContainText(lang==='fr'?'Justifié':'Justified');
   await screenshot('03-correct-map');
   const mappingHeight=await c.evaluate(e=>e.getBoundingClientRect().height);
   console.log(`Airway ${width} ${lang} ${theme} corrected map height ${mappingHeight}`);
-  if(width===320)expect(mappingHeight).toBeLessThan(3200);
+  if(width===320){const qcHeight=await c.getByTestId('airway-qc-decision').evaluate(e=>e.getBoundingClientRect().height);expect(qcHeight).toBeLessThan(850);expect(mappingHeight-qcHeight).toBeLessThan(3200);}
   await advance();
   await page.getByTestId('airway-unpaired').click();await screenshot('04-model');
   await page.getByTestId('airway-paired').click();
@@ -243,6 +254,7 @@ for(const [width,lang,theme] of airwayEvidenceConfigs){
   await c.getByRole('button',{name:lang==='fr'?'Plus de gènes':'More genes',exact:true}).click();
   await page.getByTestId('airway-lock').click();await screenshot('07-frozen');
   await advance();await expect(next).toBeDisabled();await c.getByTestId('airway-followup-cell').click();await expect(next).toBeDisabled();await screenshot('08a-alternative-followup');await c.getByTestId('airway-followup-technical').click();await expect(next).toBeEnabled();await screenshot('08-sensitivity');await advance();await expect(c.getByTestId('airway-followup-report')).toContainText(lang==='fr'?'Auditer les bibliothèques':'Audit libraries');
+  await expect(c.getByTestId('airway-qc-report')).toContainText('4/4');
   const report=c.getByTestId('airway-report'),rubric=report.getByTestId('airway-report-rubric');
   await report.locator('details summary').click();
   await expect(report).toContainText(lang==='fr'?'Rédigez d’abord':'Draft your interpretation first');
@@ -359,3 +371,25 @@ for(const [width,lang,theme] of airwayEvidenceConfigs){
   await page.getByTestId('nutri-integration-conclusion').fill('No robust synergy; independent cohort.');await capture('06-synthesis');
  });
 }
+
+for(const lang of ['fr','en'])test('Airway cell QC choice and downstream recovery '+lang,async({page})=>{
+ await page.setViewportSize({width:lang==='fr'?320:390,height:900});
+ await page.goto('/multiomics/game/?lang='+lang);
+ const c=page.getByTestId('airway-case'),next=c.getByTestId('airway-next');
+ await c.getByRole('button',{name:lang==='fr'?'Différences entre lignées':'Differences between cell lines',exact:true}).click();
+ await next.click();await c.getByTestId('airway-inspect').click();
+ await c.getByTestId('airway-map-0').selectOption('0');await c.getByTestId('airway-verify').click();
+ await expect(next).toBeDisabled();
+ await c.getByTestId('airway-qc-interaction').click();await expect(next).toBeDisabled();
+ await expect(c.getByTestId('airway-qc-feedback')).toContainText(lang==='fr'?'saturé':'saturated');
+ await c.getByTestId('airway-qc-vary').click();await expect(next).toBeEnabled();
+ await page.reload();await expect(next).toBeEnabled();await next.click();
+ await c.getByTestId('airway-paired').click();await expect(next).toBeEnabled();
+ await c.getByTestId('airway-back').click();
+ await c.getByTestId('airway-map-0').selectOption('1');await expect(next).toBeDisabled();
+ await expect(c.getByTestId('airway-qc-decision')).toHaveCount(0);
+ await c.getByTestId('airway-map-0').selectOption('0');await c.getByTestId('airway-verify').click();
+ await expect(next).toBeDisabled();await c.getByTestId('airway-qc-vary').click();await next.click();
+ await expect(next).toBeDisabled();
+ await c.getByTestId('airway-reset').click();await expect(next).toBeDisabled();
+});
