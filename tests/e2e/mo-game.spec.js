@@ -408,6 +408,8 @@ for(const lang of ['fr','en'])test('Airway QC context follows the selected hypot
  for(const [label,prompt] of cases){
   await c.getByRole('button',{name:label,exact:true}).click();
   await next.click();
+  await expect(c.getByTestId('airway-qc-context')).toHaveCount(0);
+  await c.getByTestId('airway-inspect').click();
   await expect(c.getByTestId('airway-qc-context')).toContainText(prompt);
   await expect(c.getByTestId('airway-qc-feedback')).toHaveCount(0);
   await c.getByTestId('airway-reset').click();
