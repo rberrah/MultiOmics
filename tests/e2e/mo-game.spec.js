@@ -396,3 +396,21 @@ for(const lang of ['fr','en'])test('Airway cell QC choice and downstream recover
  await expect(next).toBeDisabled();
  await c.getByTestId('airway-reset').click();await expect(next).toBeDisabled();
 });
+
+for(const lang of ['fr','en'])test('Airway QC context follows the selected hypothesis '+lang,async({page})=>{
+ await page.goto('/multiomics/game/?lang='+lang);
+ const c=page.getByTestId('airway-case'),next=c.getByTestId('airway-next');
+ const cases=[
+  [lang==='fr'?'Réponse au médicament':'Drug response',lang==='fr'?'interpréter le sens des écarts':'interpreting the direction of differences'],
+  [lang==='fr'?'Différences entre lignées':'Differences between cell lines',lang==='fr'?'comparer les amplitudes entre lignées':'comparing magnitudes across cell lines'],
+  [lang==='fr'?'Variation technique':'Technical variation',lang==='fr'?'La dispersion suffit-elle':'Is spread enough']
+ ];
+ for(const [label,prompt] of cases){
+  await c.getByRole('button',{name:label,exact:true}).click();
+  await next.click();
+  await expect(c.getByTestId('airway-qc-context')).toContainText(prompt);
+  await expect(c.getByTestId('airway-qc-feedback')).toHaveCount(0);
+  await c.getByTestId('airway-reset').click();
+  await expect(next).toBeDisabled();
+ }
+});
