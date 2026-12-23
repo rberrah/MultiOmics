@@ -416,3 +416,16 @@ for(const lang of ['fr','en'])test('Airway QC context follows the selected hypot
   await expect(next).toBeDisabled();
  }
 });
+
+for(const lang of ['fr','en'])test('Airway refit misconception preserves frozen results '+lang,async({page})=>{
+ await page.goto('/multiomics/game/?lang='+lang);
+ await page.getByRole('button',{name:lang==='fr'?'Interpréter les résultats':'Interpret results',exact:true}).click();
+ const c=page.getByTestId('airway-case');
+ await c.getByRole('button',{name:lang==='fr'?'Les effets sont réestimés':'Effects are refitted',exact:true}).click();
+ await c.getByTestId('airway-lock').click();
+ await expect(c).toContainText(lang==='fr'?'un autre modèle avec un plan identifiable':'a different fitted model and an identifiable design');
+ const count=await c.getByTestId('volcano-selected').innerText();
+ await page.reload();
+ await expect(c).toContainText(lang==='fr'?'un autre modèle avec un plan identifiable':'a different fitted model and an identifiable design');
+ await expect(c.getByTestId('volcano-selected')).toHaveText(count);
+});
