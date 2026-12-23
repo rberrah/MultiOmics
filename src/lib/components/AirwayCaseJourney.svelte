@@ -31,9 +31,9 @@
   $: qcCorrect=correctQcChoice(state.hypothesis,state.qcChoice);
   onMount(()=>{
     try{state=restore(JSON.parse(localStorage.getItem('mo-airway-case-v3-'+(review?'review':'full'))||'null'),review);}catch{state=defaults(review);}
-    q=state.q;effect=state.effect;ready=true;
+    q=state.q;effect=state.effect;try{const saved=localStorage.getItem('mo-airway-estimand-'+(review?'review':'full'));estimand=state.step>=4&&['common','interaction','equal'].includes(saved??'')?(saved??''):'';}catch{estimand='';}if(state.step===5&&estimand!=='common')state={...state,step:4,conclusion:''};ready=true;
   });
-  $: if(ready)persist(state,q,effect,review);
+  $: if(ready){persist(state,q,effect,review);try{localStorage.setItem('mo-airway-estimand-'+(review?'review':'full'),estimand);}catch{/* optional local progress */}}
   /** @param {ReturnType<typeof defaults>} s @param {number} qi @param {number} ei @param {boolean} mode */
   function persist(s,qi,ei,mode){try{localStorage.setItem('mo-airway-case-v3-'+(mode?'review':'full'),JSON.stringify({...s,q:qi,effect:ei}));}catch{/* optional local progress */}}
   async function focusStage(){
@@ -48,7 +48,7 @@
     window.scrollTo({top:Math.min(max,Math.max(0,target)),behavior:'instant'});
   }
   function next(){if(!allowed)return;const old=state.step;state=advance({...state,q,effect});if(old!==state.step)void focusStage();}
-  function back(){if(state.step<=4)estimand='';state={...state,step:Math.max(review?3:0,state.step-1)};void focusStage();}
+  function back(){if(state.step<=4){estimand='';state={...state,conclusion:''};}state={...state,step:Math.max(review?3:0,state.step-1)};void focusStage();}
   function reset(){estimand='';state=defaults(review);q=state.q;effect=state.effect;batchPrediction='';showBatch=false;showRegister=false;checked=false;void focusStage();}
   /** @param {number} row @param {number} sample */
   function assign(row,sample){const mapping=swapAssignment(state.mapping,row,sample);state={...state,mapping,aligned:matches(mapping)===4,verified:false,qcChoice:'',locked:false,method:'',prediction:'',followup:'',conclusion:''};checked=false;}
