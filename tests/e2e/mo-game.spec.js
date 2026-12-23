@@ -425,6 +425,8 @@ for(const lang of ['fr','en'])test('Airway refit misconception preserves frozen 
  await c.getByTestId('airway-lock').click();
  await expect(c).toContainText(lang==='fr'?'un autre modèle avec un plan identifiable':'a different fitted model and an identifiable design');
  const count=await c.getByTestId('volcano-selected').innerText();
+ expect(count).toMatch(/\d/);
+ await expect(c.getByTestId('volcano-selected')).toBeVisible();
  await page.reload();
  await expect(c).toContainText(lang==='fr'?'un autre modèle avec un plan identifiable':'a different fitted model and an identifiable design');
  await expect(c.getByTestId('volcano-selected')).toHaveText(count);
