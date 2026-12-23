@@ -7,6 +7,7 @@
   import {defaults,restore,canAdvance,advance,summarize,pairingExperiment,swapAssignment,matches,correctQcChoice,changeHypothesis,chooseQc} from '#lib/multiomics/airway-case.js';
   import GameBatchLab from '#lib/components/GameBatchLab.svelte';
   export let review=false;
+  let estimand='';
   let batchPrediction='', showBatch=false, showRegister=false, checked=false;
   $: t=$language==='en'?(/** @type {string} */ fr,/** @type {string} */ en)=>en:(/** @type {string} */ fr,/** @type {string} */ en)=>fr;
   let state=defaults(review), ready=false, q=1,effect=0;
@@ -17,7 +18,7 @@
   const hypotheses=[['drug','Réponse au médicament','Drug response'],['cell','Différences entre lignées','Differences between cell lines'],['technical','Variation technique','Technical variation']];
   $: fmt=new Intl.NumberFormat($language==='en'?'en':'fr',{maximumFractionDigits:3});
   $: summary=summarize(volcano,q,effect);
-  $: allowed=canAdvance(state);
+  $: allowed=canAdvance(state)&&(state.step!==4||estimand==='common');
   $: pairing=pairingExperiment(pairs,state.mapping);
   $: positive=pairing.differences.filter(d=>d>0).length;
   $: range=Math.max(...pairing.differences)-Math.min(...pairing.differences);
@@ -46,9 +47,9 @@
     const max=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
     window.scrollTo({top:Math.min(max,Math.max(0,target)),behavior:'instant'});
   }
-  function next(){const old=state.step;state=advance({...state,q,effect});if(old!==state.step)void focusStage();}
-  function back(){state={...state,step:Math.max(review?3:0,state.step-1)};void focusStage();}
-  function reset(){state=defaults(review);q=state.q;effect=state.effect;batchPrediction='';showBatch=false;showRegister=false;checked=false;void focusStage();}
+  function next(){if(!allowed)return;const old=state.step;state=advance({...state,q,effect});if(old!==state.step)void focusStage();}
+  function back(){if(state.step<=4)estimand='';state={...state,step:Math.max(review?3:0,state.step-1)};void focusStage();}
+  function reset(){estimand='';state=defaults(review);q=state.q;effect=state.effect;batchPrediction='';showBatch=false;showRegister=false;checked=false;void focusStage();}
   /** @param {number} row @param {number} sample */
   function assign(row,sample){const mapping=swapAssignment(state.mapping,row,sample);state={...state,mapping,aligned:matches(mapping)===4,verified:false,qcChoice:'',locked:false,method:'',prediction:'',followup:'',conclusion:''};checked=false;}
   function verify(){checked=true;state={...state,verified:matches(state.mapping)===4};}
@@ -148,6 +149,12 @@
       <div class="volcano-workspace"><AirwayVolcano qIndex={q} effectIndex={effect}/></div>
     {/if}
   {:else if state.step===4}
+    <section class="batch-investigation" data-testid="airway-estimand">
+      <h4>{t('Quel effet pouvez-vous rapporter ?','Which effect can you report?')}</h4>
+      <p>{t('Avant de conclure, choisissez ce que le contraste fourni permet d’estimer.','Before concluding, choose what the supplied contrast can estimate.')}</p>
+      <div class="choices">{#each [['common','Effet commun ajusté sur la lignée','Common effect adjusted for cell line'],['interaction','Interaction traitement × lignée démontrée','Established treatment × cell line interaction'],['equal','Réponses individuelles identiques','Identical individual responses']] as option}<button data-testid={'airway-estimand-'+option[0]} aria-pressed={estimand===option[0]} onclick={()=>{estimand=option[0];state={...state,conclusion:''};}}>{t(option[1],option[2])}</button>{/each}</div>
+      {#if estimand}<p role="status">{estimand==='common'?t('Le modèle additif utilise 5 paramètres pour 8 mesures (3 degrés de liberté résiduels). Il estime un contraste commun, sans démontrer des réponses identiques.','The additive design uses 5 parameters for 8 observations (3 residual degrees of freedom). It estimates a common contrast without establishing identical responses.'):estimand==='interaction'?t('Le modèle complet avec interaction utilise 8 paramètres pour 8 mesures : aucun degré de liberté résiduel. Il faudrait une réplication biologique dans chaque combinaison lignée-condition. Aucun réajustement n’a été réalisé.','The full interaction design uses 8 parameters for 8 observations: no residual degrees of freedom. Biological replication within each line-condition combination would be needed. No refit was performed.'):t('Un coefficient commun est une hypothèse du modèle, pas une preuve d’égalité des réponses individuelles.','A common coefficient is a model assumption, not proof of equal individual responses.')}</p>{/if}
+    </section>
     <p>{t('Évaluez la sensibilité à q en conservant votre filtre d’amplitude. Les trois résultats proviennent du même contraste gelé ; aucune réestimation.','Evaluate sensitivity to q while retaining your effect-size filter. All three results come from the same frozen contrast; no refitting.')}</p>
     <p>{state.prediction==='fewer'?t('Votre prédiction est compatible avec les résultats :','Your prediction is consistent with the results:'):state.prediction==='more'?t('Un seuil q plus strict ne peut pas ajouter de gènes à un ensemble filtré sur les mêmes valeurs q.','A stricter q threshold cannot add genes to a set filtered using the same q-values.'):t('Le filtre ne réajuste pas DESeq2 : les effets et les valeurs q restent ceux du contraste gelé.','Filtering does not refit DESeq2: effects and q-values remain those of the frozen contrast.')} </p>
     <p class="brief">|log2FC| ≥ {fmt.format(summary.effect)}</p>
@@ -168,7 +175,7 @@
       </section>
     {/if}
   {:else}
-    <section class="report" data-testid="airway-report"><h4>{t('Votre conclusion','Your conclusion')}</h4>
+    <section class="report" data-testid="airway-report"><p data-testid="airway-estimand-report">{t('Contraste commun ajusté sur la lignée ; interaction non établie par les résultats fournis.','Common contrast adjusted for cell line; interaction not established by the supplied results.')}</p><h4>{t('Votre conclusion','Your conclusion')}</h4>
     <p>{t('Contraste apparié ~ cell + dex, quatre unités biologiques, huit mesures.','Paired contrast ~ cell + dex, four biological units, eight assays.')}</p>
     <p>q BH ≤ {fmt.format(summary.q)} · |log2FC| ≥ {fmt.format(summary.effect)} · <strong data-testid="airway-report-count">{fmt.format(summary.count)}</strong> / 17 199 {t('gènes retenus','genes retained')}.</p>
     <p>CRISPLD2 : log2FC = {fmt.format(volcano.marker.log2FC)} · q = 2.05 × 10⁻⁴⁵ · {t('rapport estimé','fitted ratio')} ≈ {fmt.format(summary.fold)}.</p>
