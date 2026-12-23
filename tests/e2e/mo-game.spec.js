@@ -416,3 +416,34 @@ for(const lang of ['fr','en'])test('Airway QC context follows the selected hypot
   await expect(next).toBeDisabled();
  }
 });
+
+for(const lang of ['fr','en'])test('Airway refit misconception preserves frozen results '+lang,async({page},testInfo)=>{
+ await page.setViewportSize({width:lang==='fr'?320:390,height:900});
+ const review=()=>page.getByRole('button',{name:lang==='fr'?'Interpréter les résultats':'Interpret results',exact:true}).click();
+ await page.goto('/multiomics/game/?lang='+lang);
+ await review();
+ const c=page.getByTestId('airway-case');
+ await expect(c.getByTestId('airway-stage')).toHaveText(lang==='fr'?'Analyse et résultats':'Analysis and results');
+ await c.getByTestId('airway-plan-q').selectOption({label:'0.01'});
+ await c.getByTestId('airway-plan-effect').selectOption({label:'1'});
+ await c.getByRole('button',{name:lang==='fr'?'Les effets sont réestimés':'Effects are refitted',exact:true}).click();
+ await c.getByTestId('airway-lock').click();
+ await expect(c.getByTestId('volcano-selected')).toHaveText('884');
+ await expect(c.getByTestId('airway-locked-count')).toContainText('884');
+ await c.getByTestId('airway-next').click();
+ const feedback=lang==='fr'?'un autre modèle avec un plan identifiable':'a different fitted model and an identifiable design';
+ await expect(c.getByTestId('airway-stage')).toHaveText(lang==='fr'?'Sensibilité et limites':'Sensitivity and limitations');
+ await expect(c).toContainText(feedback);
+ await expect(c.locator('table tr.current td').last()).toHaveText('884');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(2);
+ await c.screenshot({path:testInfo.outputPath('airway-refit-feedback-'+lang+'.png'),animations:'disabled'});
+ await page.reload();
+ // The review selector is not persisted; the review's own investigation is.
+ await review();
+ await expect(c.getByTestId('airway-stage')).toHaveText(lang==='fr'?'Sensibilité et limites':'Sensitivity and limitations');
+ await expect(c).toContainText(feedback);
+ await expect(c.locator('table tr.current td').last()).toHaveText('884');
+ await c.getByTestId('airway-back').click();
+ await expect(c.getByTestId('airway-locked-count')).toContainText('884');
+ await expect(c.getByTestId('volcano-selected')).toHaveText('884');
+});
