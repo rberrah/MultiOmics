@@ -130,6 +130,13 @@ test('Airway case carries thresholds and blocks invalid QC/model',async({page})=
   await next.click();
   await expect(page.getByTestId('airway-stage')).toHaveText('Sensitivity and limitations');
   await expect(next).toBeDisabled();
+  await page.getByTestId('airway-estimand-interaction').click();
+  await expect(next).toBeDisabled();
+  await expect(page.getByTestId('airway-estimand')).toContainText('no residual degrees of freedom');
+  await page.getByTestId('airway-estimand-equal').click();
+  await expect(next).toBeDisabled();
+  await expect(page.getByTestId('airway-estimand')).toContainText('not proof of equal individual responses');
+  await page.getByTestId('airway-estimand-common').click();
   await page.getByTestId('airway-followup-technical').click();
   await expect(page.getByTestId('airway-followup-feedback')).toContainText('targets another question');
   await expect(next).toBeDisabled();
@@ -154,8 +161,11 @@ test('Airway interpretation is independently accessible and mobile',async({page}
   await page.getByRole('button',{name:'Fewer genes or the same',exact:true}).click();
   await page.getByTestId('airway-lock').click();
   await page.getByTestId('airway-next').click();
+  await expect(page.getByTestId('airway-next')).toBeDisabled();
+  await page.getByTestId('airway-estimand-common').click();
   await page.getByTestId('airway-next').click();
   await expect(page.getByTestId('airway-report-count')).toHaveText('258');
+  await expect(page.getByTestId('airway-estimand-report')).toContainText('interaction not established');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(2);
 });
 
@@ -256,7 +266,7 @@ for(const [width,lang,theme] of airwayEvidenceConfigs){
   await page.getByTestId('airway-plan-effect').selectOption('2');
   await c.getByRole('button',{name:lang==='fr'?'Plus de gènes':'More genes',exact:true}).click();
   await page.getByTestId('airway-lock').click();await screenshot('07-frozen');
-  await advance();await expect(next).toBeDisabled();await c.getByTestId('airway-followup-cell').click();await expect(next).toBeDisabled();await screenshot('08a-alternative-followup');await c.getByTestId('airway-followup-technical').click();await expect(next).toBeEnabled();await screenshot('08-sensitivity');await advance();await expect(c.getByTestId('airway-followup-report')).toContainText(lang==='fr'?'Auditer les bibliothèques':'Audit libraries');
+  await advance();await expect(next).toBeDisabled();await c.getByTestId('airway-estimand-interaction').click();await expect(next).toBeDisabled();await expect(c.getByTestId('airway-estimand')).toContainText(lang==='fr'?'aucun degré de liberté résiduel':'no residual degrees of freedom');await c.getByTestId('airway-estimand-common').click();await c.getByTestId('airway-followup-cell').click();await expect(next).toBeDisabled();await screenshot('08a-alternative-followup');await c.getByTestId('airway-followup-technical').click();await expect(next).toBeEnabled();await screenshot('08-sensitivity');await advance();await expect(c.getByTestId('airway-followup-report')).toContainText(lang==='fr'?'Auditer les bibliothèques':'Audit libraries');
   await expect(c.getByTestId('airway-qc-report')).toContainText('4/4');
   const report=c.getByTestId('airway-report'),rubric=report.getByTestId('airway-report-rubric');
   await report.locator('details summary').click();
