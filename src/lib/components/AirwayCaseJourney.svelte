@@ -273,5 +273,8 @@
  .choices{display:grid;grid-template-columns:minmax(0,1fr)}
  .choices button{width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:left}
  .choices button[aria-pressed=true]{background:var(--bg-tertiary);font-weight:600}
+ /* Preserve readable whole labels in the two five-/three-column teaching tables at 320px. */
+ [data-testid="airway-interaction-transfer"] th,[data-testid="airway-interaction-transfer"] td{padding:.35rem .25rem;overflow-wrap:normal;word-break:normal}
+ [data-testid="airway-interaction-transfer"] thead th{font-size:.875rem;white-space:nowrap}
 }
 </style>
