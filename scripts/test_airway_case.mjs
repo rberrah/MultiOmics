@@ -52,3 +52,5 @@ for(const [hypothesis,wrongChoice,correctChoice] of [['drug','mixed','all-positi
  assert.equal(restore({...report,qcChoice:correctChoice,verified:false}).step,1);
 }
 console.log('Airway QC choice, wrong/correct recovery, legacy invalidation and three hypothesis gates passed');
+
+import './test_airway_interaction.mjs';

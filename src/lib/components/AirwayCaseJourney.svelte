@@ -4,20 +4,24 @@
   import data from '#lib/multiomics/public-game-evidence/measurements.json';
   import volcano from '#lib/multiomics/public-game-evidence/airway-volcano.json';
   import AirwayVolcano from '#lib/components/AirwayVolcano.svelte';
-  import {defaults,restore,canAdvance,advance,summarize,pairingExperiment,swapAssignment,matches,correctQcChoice,changeHypothesis,chooseQc} from '#lib/multiomics/airway-case.js';
+  import {defaults,restore,canAdvance,advance,summarize,pairingExperiment,swapAssignment,matches,correctQcChoice,changeHypothesis,chooseQc,interactionWitness,interactionDesign,emptyInteraction,restoreInteraction,chooseInteraction,interactionReady} from '#lib/multiomics/airway-case.js';
   import GameBatchLab from '#lib/components/GameBatchLab.svelte';
   export let review=false;
+  let estimand='';
+  let transfer=emptyInteraction();
+  const witness=interactionWitness();
+  $: design=interactionDesign(transfer.plan);
   let batchPrediction='', showBatch=false, showRegister=false, checked=false;
   $: t=$language==='en'?(/** @type {string} */ fr,/** @type {string} */ en)=>en:(/** @type {string} */ fr,/** @type {string} */ en)=>fr;
   let state=defaults(review), ready=false, q=1,effect=0;
   /** @type {HTMLHeadingElement|undefined} */ let stageHeading;
   const stages=[['Question et plan','Question and design'],['Contrôle des métadonnées','Metadata audit'],['Choix du modèle','Model choice'],['Analyse et résultats','Analysis and results'],['Sensibilité et limites','Sensitivity and limitations'],['Rapport scientifique','Scientific report']];
   const pairs=data.airwayPairs;
-  const followups=[['drug','Répéter le contraste traité/témoin sur des cultures indépendantes','Repeat the treated/control contrast on independent cultures'],['cell','Ajouter des lignées et examiner l’interaction traitement × lignée','Add cell lines and assess treatment × cell line interaction'],['technical','Auditer les bibliothèques et vérifier le signal par une mesure ARN orthogonale','Audit libraries and verify the signal using an orthogonal RNA assay']];
+  const followups=[['drug','Répéter le contraste traité/témoin sur des cultures indépendantes','Repeat the treated/control contrast on independent cultures'],['cell','Répliquer les cultures par lignée-condition, puis examiner l’interaction','Replicate cultures within line-condition, then assess interaction'],['technical','Auditer les bibliothèques et vérifier le signal par une mesure ARN orthogonale','Audit libraries and verify the signal using an orthogonal RNA assay']];
   const hypotheses=[['drug','Réponse au médicament','Drug response'],['cell','Différences entre lignées','Differences between cell lines'],['technical','Variation technique','Technical variation']];
   $: fmt=new Intl.NumberFormat($language==='en'?'en':'fr',{maximumFractionDigits:3});
   $: summary=summarize(volcano,q,effect);
-  $: allowed=canAdvance(state);
+  $: allowed=canAdvance(state)&&(state.step!==4||(estimand==='common'&&interactionReady(transfer)));
   $: pairing=pairingExperiment(pairs,state.mapping);
   $: positive=pairing.differences.filter(d=>d>0).length;
   $: range=Math.max(...pairing.differences)-Math.min(...pairing.differences);
@@ -30,9 +34,9 @@
   $: qcCorrect=correctQcChoice(state.hypothesis,state.qcChoice);
   onMount(()=>{
     try{state=restore(JSON.parse(localStorage.getItem('mo-airway-case-v3-'+(review?'review':'full'))||'null'),review);}catch{state=defaults(review);}
-    q=state.q;effect=state.effect;ready=true;
+    q=state.q;effect=state.effect;try{const saved=localStorage.getItem('mo-airway-estimand-'+(review?'review':'full'));estimand=state.step>=4&&['common','interaction','equal'].includes(saved??'')?(saved??''):'';}catch{estimand='';}try{transfer=state.step>=4?restoreInteraction(JSON.parse(localStorage.getItem('mo-airway-interaction-'+(review?'review':'full'))||'null')):emptyInteraction();}catch{transfer=emptyInteraction();}if(state.step===5&&(estimand!=='common'||!interactionReady(transfer)))state={...state,step:4,conclusion:''};ready=true;
   });
-  $: if(ready)persist(state,q,effect,review);
+  $: if(ready){persist(state,q,effect,review);try{localStorage.setItem('mo-airway-estimand-'+(review?'review':'full'),estimand);localStorage.setItem('mo-airway-interaction-'+(review?'review':'full'),JSON.stringify(transfer));}catch{/* optional local progress */}}
   /** @param {ReturnType<typeof defaults>} s @param {number} qi @param {number} ei @param {boolean} mode */
   function persist(s,qi,ei,mode){try{localStorage.setItem('mo-airway-case-v3-'+(mode?'review':'full'),JSON.stringify({...s,q:qi,effect:ei}));}catch{/* optional local progress */}}
   async function focusStage(){
@@ -46,9 +50,11 @@
     const max=Math.max(0,document.documentElement.scrollHeight-window.innerHeight);
     window.scrollTo({top:Math.min(max,Math.max(0,target)),behavior:'instant'});
   }
-  function next(){const old=state.step;state=advance({...state,q,effect});if(old!==state.step)void focusStage();}
-  function back(){state={...state,step:Math.max(review?3:0,state.step-1)};void focusStage();}
-  function reset(){state=defaults(review);q=state.q;effect=state.effect;batchPrediction='';showBatch=false;showRegister=false;checked=false;void focusStage();}
+  /** @param {string} key @param {string} value */
+  function decide(key,value){transfer=chooseInteraction(transfer,key,value);state={...state,conclusion:''};}
+  function next(){if(!allowed)return;const old=state.step;state=advance({...state,q,effect});if(old!==state.step)void focusStage();}
+  function back(){if(state.step<=4){estimand='';transfer=emptyInteraction();state={...state,conclusion:''};}state={...state,step:Math.max(review?3:0,state.step-1)};void focusStage();}
+  function reset(){estimand='';transfer=emptyInteraction();state=defaults(review);q=state.q;effect=state.effect;batchPrediction='';showBatch=false;showRegister=false;checked=false;void focusStage();}
   /** @param {number} row @param {number} sample */
   function assign(row,sample){const mapping=swapAssignment(state.mapping,row,sample);state={...state,mapping,aligned:matches(mapping)===4,verified:false,qcChoice:'',locked:false,method:'',prediction:'',followup:'',conclusion:''};checked=false;}
   function verify(){checked=true;state={...state,verified:matches(state.mapping)===4};}
@@ -148,6 +154,36 @@
       <div class="volcano-workspace"><AirwayVolcano qIndex={q} effectIndex={effect}/></div>
     {/if}
   {:else if state.step===4}
+    <section class="batch-investigation" data-testid="airway-estimand">
+      <h4>{t('Quel effet pouvez-vous rapporter ?','Which effect can you report?')}</h4>
+      <p>{t('Avant de conclure, choisissez ce que le contraste fourni permet d’estimer.','Before concluding, choose what the supplied contrast can estimate.')}</p>
+      <div class="choices">{#each [['common','Effet commun ajusté sur la lignée','Common effect adjusted for cell line'],['interaction','Interaction traitement × lignée démontrée','Established treatment × cell line interaction'],['equal','Réponses individuelles identiques','Identical individual responses']] as option}<button data-testid={'airway-estimand-'+option[0]} aria-pressed={estimand===option[0]} onclick={()=>{estimand=option[0];state={...state,conclusion:''};}}>{t(option[1],option[2])}</button>{/each}</div>
+      {#if estimand}<p role="status">{estimand==='common'?t('Le modèle additif utilise 5 paramètres pour 8 mesures (3 degrés de liberté résiduels). Il estime un contraste commun, sans démontrer des réponses identiques.','The additive design uses 5 parameters for 8 observations (3 residual degrees of freedom). It estimates a common contrast without establishing identical responses.'):estimand==='interaction'?t('Le modèle complet avec interaction utilise 8 paramètres pour 8 mesures : aucun degré de liberté résiduel. Il faudrait une réplication biologique dans chaque combinaison lignée-condition. Aucun réajustement n’a été réalisé.','The full interaction design uses 8 parameters for 8 observations: no residual degrees of freedom. Biological replication within each line-condition combination would be needed. No refit was performed.'):t('Un coefficient commun est une hypothèse du modèle, pas une preuve d’égalité des réponses individuelles.','A common coefficient is a model assumption, not proof of equal individual responses.')}</p>{/if}
+    </section>
+
+    {#if estimand==='common'}
+      <section class="batch-investigation" data-testid="airway-interaction-transfer">
+        <h4>{t('Une moyenne positive peut masquer des réponses opposées','A positive mean can conceal opposite responses')}</h4>
+        <p>{t('Contre-exemple entièrement fictif, distinct d’Airway : deux lignées A et B, valeurs d’expression en unités log2 pédagogiques. Comparez les écarts traité moins témoin.','Entirely fictional counterexample, separate from Airway: two lines A and B, expression in teaching log2 units. Compare treated-minus-control differences.')}</p>
+        <table><thead><tr><th scope="col">{t('Cas / lignée','Case / line')}</th><th scope="col">{t('Témoin','Control')}</th><th scope="col">{t('Traité','Treated')}</th></tr></thead><tbody>{#each witness as w}{#each w.control as c,i}<tr><th scope="row">{w.id} · {['A','B'][i]}</th><td>{fmt.format(c)}</td><td>{fmt.format(w.treated[i])}</td></tr>{/each}{/each}</tbody></table>
+        <p>{t('Avant le calcul, les deux cas ont-ils le même effet moyen arithmétique ?','Before calculating, do both cases have the same arithmetic average effect?')}</p>
+        <div class="choices">{#each [['same','Même moyenne, profils différents','Same mean, different profiles'],['different','Moyennes différentes','Different means'],['equal-effects','Même moyenne implique mêmes effets par lignée','Same mean implies identical line effects']] as option}<button data-testid={'airway-transfer-prediction-'+option[0]} aria-pressed={transfer.prediction===option[0]} onclick={()=>decide('prediction',option[0])}>{t(option[1],option[2])}</button>{/each}</div>
+        {#if transfer.firstPrediction}
+          <div data-testid="airway-transfer-result" role="status">
+            <table><thead><tr><th scope="col">{t('Cas','Case')}</th><th scope="col">Δ A</th><th scope="col">Δ B</th><th scope="col">{t('Moy.','Mean')}</th><th scope="col">Δ B − Δ A</th></tr></thead><tbody>{#each witness as w}<tr><th scope="row">{w.id}</th><td>{fmt.format(w.effects[0])}</td><td>{fmt.format(w.effects[1])}</td><td>{fmt.format(w.mean)}</td><td>{fmt.format(w.interaction)}</td></tr>{/each}</tbody></table>
+            <p>{transfer.prediction==='same'?t('Correct : les deux moyennes valent +1, mais le contraste d’interaction B−A vaut 0 puis −4.','Correct: both means equal +1, but the B−A interaction contrast is 0 then −4.'):transfer.prediction==='different'?t('Additionnez les effets par lignée : (1+1)/2 et (3−1)/2 donnent tous deux +1. Révisez.','Add the line effects: (1+1)/2 and (3−1)/2 both equal +1. Revise.'):t('La même moyenne ne démontre pas des réponses identiques : dans le cas II, A augmente de 3 et B baisse de 1. Révisez.','The same mean does not establish identical responses: in case II, A increases by 3 and B falls by 1. Revise.')}</p>
+            <p>{t('Il s’agit d’une moyenne arithmétique illustrative, pas du coefficient DESeq2 réestimé ni d’un test de significativité.','This is an illustrative arithmetic mean, not a refitted DESeq2 coefficient or a significance test.')}</p>
+          </div>
+          <p>{t('Pour estimer une interaction dans les quatre lignées Airway, quel plan expérimental proposez-vous ?','To estimate an interaction in the four Airway lines, what experimental design do you propose?')}</p>
+          <div class="choices">{#each [['current','Réajuster l’interaction sur les 8 mesures actuelles','Refit the interaction on the existing 8 assays'],['technical','Séquencer deux fois les mêmes cultures','Sequence the same cultures twice'],['biological','Deux cultures indépendantes par lignée et condition','Two independent cultures per line and condition']] as option}<button data-testid={'airway-transfer-plan-'+option[0]} aria-pressed={transfer.plan===option[0]} onclick={()=>decide('plan',option[0])}>{t(option[1],option[2])}</button>{/each}</div>
+          {#if design}<div data-testid="airway-transfer-design" role="status">
+            <p><strong>{design.assays}</strong> {t('mesures','assays')} · <strong>{design.independent}</strong> {t('unités indépendantes','independent units')} · <strong>{design.parameters}</strong> {t('paramètres','parameters')} · <strong>{design.residualDf}</strong> {t('degrés de liberté résiduels','residual degrees of freedom')}</p>
+            <p>{transfer.plan==='current'?t('Plan saturé : aucune information résiduelle pour estimer la variabilité dans ce modèle complet.','Saturated design: no residual information to estimate variability in this full model.'):transfer.plan==='technical'?t('Doubler les lectures ne crée pas de nouvelles cultures indépendantes. Traiter ces mesures comme indépendantes serait de la pseudo-réplication.','Doubling reads does not create independent cultures. Treating these measurements as independent would be pseudoreplication.'):t('Ce plan équilibré apporte une réplication biologique pour estimer la variabilité et tester l’interaction. Il ne garantit ni puissance suffisante ni généralisation à de nouvelles lignées.','This balanced design adds biological replication to estimate variability and test interaction. It guarantees neither sufficient power nor generalization to new lines.')}</p>
+            <p>{t('Calcul de dimension : modèle factoriel complet à 8 moyennes, en supposant des cultures indépendantes et aucun autre paramètre. Aucun nouveau résultat Airway n’est calculé.','Dimension calculation: full factorial model with 8 cell means, assuming independent cultures and no additional parameters. No new Airway result is computed.')}</p>
+          </div>{/if}
+        {/if}
+      </section>
+    {/if}
     <p>{t('Évaluez la sensibilité à q en conservant votre filtre d’amplitude. Les trois résultats proviennent du même contraste gelé ; aucune réestimation.','Evaluate sensitivity to q while retaining your effect-size filter. All three results come from the same frozen contrast; no refitting.')}</p>
     <p>{state.prediction==='fewer'?t('Votre prédiction est compatible avec les résultats :','Your prediction is consistent with the results:'):state.prediction==='more'?t('Un seuil q plus strict ne peut pas ajouter de gènes à un ensemble filtré sur les mêmes valeurs q.','A stricter q threshold cannot add genes to a set filtered using the same q-values.'):t('Le filtre ne réajuste pas DESeq2 : les effets et les valeurs q restent ceux du contraste gelé.','Filtering does not refit DESeq2: effects and q-values remain those of the frozen contrast.')} </p>
     <p class="brief">|log2FC| ≥ {fmt.format(summary.effect)}</p>
@@ -163,12 +199,13 @@
         {:else}<p>{t('Les quatre paires ont été rétablies à partir de la traçabilité pédagogique. Les diagnostics de bibliothèque et la mesure orthogonale ne sont pas fournis ; une variation technique reste possible.','All four pairs were restored using the teaching tracking record. Library diagnostics and an orthogonal assay are not supplied; technical variation remains possible.')}</p>{/if}
         <p>{t('Quelle expérience répond le plus directement à cette incertitude ? Ces expériences sont proposées, pas réalisées.','Which experiment most directly addresses this uncertainty? These experiments are proposed, not performed.')}</p>
         <div class="choices">{#each followups as option}<button data-testid={'airway-followup-'+option[0]} aria-pressed={state.followup===option[0]} onclick={()=>state={...state,followup:option[0],conclusion:''}}>{t(option[1],option[2])}</button>{/each}</div>
-        {#if state.followup}<p class="result-line" role="status" data-testid="airway-followup-feedback">{state.followup==='drug'?t('La réplication du contraste évalue sa reproductibilité, mais ne quantifie pas à elle seule l’hétérogénéité entre lignées ni les artefacts de mesure.','Replicating the contrast assesses reproducibility, but alone does not quantify between-line heterogeneity or measurement artifacts.'):state.followup==='cell'?t('Un plan apparié avec davantage de lignées et un terme d’interaction explore l’hétérogénéité de réponse ; il ne valide pas à lui seul la qualité analytique.','A paired design with more lines and an interaction term explores response heterogeneity; it does not by itself validate analytical quality.'):t('Les diagnostics et une mesure ARN indépendante ciblent les artefacts analytiques ; ils ne prouvent pas la reproductibilité biologique dans de nouvelles cultures.','Diagnostics and an independent RNA assay target analytical artifacts; they do not establish biological reproducibility in new cultures.')}
+        {#if state.followup}<p class="result-line" role="status" data-testid="airway-followup-feedback">{state.followup==='drug'?t('La réplication du contraste évalue sa reproductibilité, mais ne quantifie pas à elle seule l’hétérogénéité entre lignées ni les artefacts de mesure.','Replicating the contrast assesses reproducibility, but alone does not quantify between-line heterogeneity or measurement artifacts.'):state.followup==='cell'?t('La réplication biologique dans chaque combinaison lignée-condition permet d’estimer la variabilité ; des lignées supplémentaires étendent la question de généralisation. Ce plan ne valide pas à lui seul la qualité analytique.','Biological replication within each line-condition combination enables estimation of variability; additional lines extend the generalization question. This design does not by itself validate analytical quality.'):t('Les diagnostics et une mesure ARN indépendante ciblent les artefacts analytiques ; ils ne prouvent pas la reproductibilité biologique dans de nouvelles cultures.','Diagnostics and an independent RNA assay target analytical artifacts; they do not establish biological reproducibility in new cultures.')}
         {state.followup===state.hypothesis?t(' Ce choix cible directement votre incertitude.',' This choice directly addresses your uncertainty.'):t(' Cette expérience est utile mais cible une autre question. Choisissez celle qui répond le plus directement à votre hypothèse.',' This experiment is useful but targets another question. Choose the one that most directly addresses your hypothesis.')}</p>{/if}
       </section>
     {/if}
   {:else}
-    <section class="report" data-testid="airway-report"><h4>{t('Votre conclusion','Your conclusion')}</h4>
+    <section class="report" data-testid="airway-report"><p data-testid="airway-estimand-report">{t('Contraste commun ajusté sur la lignée ; interaction non établie par les résultats fournis.','Common contrast adjusted for cell line; interaction not established by the supplied results.')}</p><h4>{t('Votre conclusion','Your conclusion')}</h4>
+    <p data-testid="airway-transfer-report">{t('Contre-exemple fictif : moyenne +1 dans les deux cas, contrastes d’interaction 0 et −4 ; réplication biologique proposée (16 cultures, 8 paramètres, 8 degrés de liberté résiduels sous les hypothèses du plan).','Fictional counterexample: mean +1 in both cases, interaction contrasts 0 and −4; biological replication proposed (16 cultures, 8 parameters, 8 residual degrees of freedom under the design assumptions).')} {transfer.firstPrediction==='same'&&transfer.firstPlan==='biological'?t('Choix initiaux corrects.','Initial choices correct.'):t('Choix initiaux révisés après calcul.','Initial choices revised after calculation.')}</p>
     <p>{t('Contraste apparié ~ cell + dex, quatre unités biologiques, huit mesures.','Paired contrast ~ cell + dex, four biological units, eight assays.')}</p>
     <p>q BH ≤ {fmt.format(summary.q)} · |log2FC| ≥ {fmt.format(summary.effect)} · <strong data-testid="airway-report-count">{fmt.format(summary.count)}</strong> / 17 199 {t('gènes retenus','genes retained')}.</p>
     <p>CRISPLD2 : log2FC = {fmt.format(volcano.marker.log2FC)} · q = 2.05 × 10⁻⁴⁵ · {t('rapport estimé','fitted ratio')} ≈ {fmt.format(summary.fold)}.</p>
@@ -236,5 +273,8 @@
  .choices{display:grid;grid-template-columns:minmax(0,1fr)}
  .choices button{width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:left}
  .choices button[aria-pressed=true]{background:var(--bg-tertiary);font-weight:600}
+ /* Preserve readable whole labels in the two five-/three-column teaching tables at 320px. */
+ [data-testid="airway-interaction-transfer"] th,[data-testid="airway-interaction-transfer"] td{padding:.35rem .25rem;overflow-wrap:normal;word-break:normal}
+ [data-testid="airway-interaction-transfer"] thead th{font-size:.875rem;white-space:nowrap}
 }
 </style>
