@@ -86,3 +86,44 @@ export function pairingExperiment(pairs,aligned){
   const differences=indices.map((j,i)=>treated[j]-control[i]);
   return {differences,mean:mean(differences),sd:sd(differences),pairedSE:sd(differences)/Math.sqrt(pairs.length),independentSE:Math.sqrt((sd(control)**2+sd(treated)**2)/pairs.length)};
 }
+
+// Independent synthetic transfer, not an RNA-seq fit or a result from GSE52778.
+// Values are teaching log2-expression units; the equal-weight mean is arithmetic.
+export function interactionWitness(){
+ const cases=[{id:'I',control:[4,8],treated:[5,9]},{id:'II',control:[4,8],treated:[7,7]}];
+ return cases.map(({id,control,treated})=>{
+  const effects=treated.map((v,i)=>v-control[i]);
+  return {id,control,treated,effects,mean:(effects[0]+effects[1])/2,interaction:effects[1]-effects[0]};
+ });
+}
+/** @param {string} plan */
+export function interactionDesign(plan){
+ // Four cell lines x two conditions, eight cell means in a full factorial model.
+ // Independent cultures only; extra sequencing reads of the same cultures are not new replicates.
+ const options={current:{assays:8,independent:8},technical:{assays:16,independent:8},biological:{assays:16,independent:16}};
+ if(!Object.hasOwn(options,plan))return null;
+ const selected=options[/** @type {keyof typeof options} */(plan)];
+ if(!selected)return null;
+ return {...selected,parameters:8,residualDf:selected.independent-8};
+}
+export function emptyInteraction(){return {prediction:'',firstPrediction:'',plan:'',firstPlan:''};}
+/** @param {unknown} raw */
+export function restoreInteraction(raw){
+ const s=emptyInteraction();
+ if(!raw||typeof raw!=='object')return s;
+ const x=/** @type {Record<string,unknown>} */(raw);
+ const prediction=typeof x.prediction==='string'&&['same','different','equal-effects'].includes(x.prediction)?x.prediction:'';
+ if(!prediction)return s;
+ const firstPrediction=typeof x.firstPrediction==='string'&&['same','different','equal-effects'].includes(x.firstPrediction)?x.firstPrediction:prediction;
+ const plan=typeof x.plan==='string'&&interactionDesign(x.plan)?x.plan:'';
+ const firstPlan=typeof x.firstPlan==='string'&&interactionDesign(x.firstPlan)?x.firstPlan:plan;
+ return {prediction,firstPrediction,plan,firstPlan};
+}
+/** @param {ReturnType<typeof emptyInteraction>} s @param {string} key @param {string} value */
+export function chooseInteraction(s,key,value){
+ if(key==='prediction'&&['same','different','equal-effects'].includes(value))return {...s,prediction:value,firstPrediction:s.firstPrediction||value};
+ if(key==='plan'&&s.prediction&&interactionDesign(value))return {...s,plan:value,firstPlan:s.firstPlan||value};
+ return s;
+}
+/** @param {ReturnType<typeof emptyInteraction>} s */
+export function interactionReady(s){return s.prediction==='same'&&s.plan==='biological';}
