@@ -1,6 +1,8 @@
+import {test, expect} from '@playwright/test';
 
+/** @param {import('@playwright/test').Page|import('@playwright/test').Locator} root @param {import('@playwright/test').Locator} next */
 async function solveAirwayInteraction(root,next){
-  const q=id=>root.getByTestId('airway-transfer-'+id);
+  const q=(/** @type {string} */ id)=>root.getByTestId('airway-transfer-'+id);
   await expect(next).toBeDisabled();
   await expect(q('result')).toHaveCount(0);
   await q('prediction-different').click();
@@ -13,8 +15,6 @@ async function solveAirwayInteraction(root,next){
   await q('plan-technical').click();await expect(q('design').locator('strong')).toHaveText(['16','8','8','0']);await expect(next).toBeDisabled();
   await q('plan-biological').click();await expect(q('design').locator('strong')).toHaveText(['16','16','8','8']);
 }
-import {test, expect} from '@playwright/test';
-
 test('Guided exercises keeps progress and answer feedback during language changes', async ({page}) => {
   await page.goto('/multiomics/practice/?lang=en');
   await expect(page.getByRole('heading',{name:'Practice',exact:true})).toBeVisible();
