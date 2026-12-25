@@ -14,6 +14,18 @@ async function solveAirwayInteraction(root,next){
   await q('plan-current').click();await expect(q('design').locator('strong')).toHaveText(['8','8','8','0']);await expect(next).toBeDisabled();
   await q('plan-technical').click();await expect(q('design').locator('strong')).toHaveText(['16','8','8','0']);await expect(next).toBeDisabled();
   await q('plan-biological').click();await expect(q('design').locator('strong')).toHaveText(['16','16','8','8']);
+  const f=(/** @type {string} */ id)=>root.getByTestId('airway-function-'+id);
+  await expect(next).toBeDisabled();
+  await expect(f('contrast-treated-only')).toHaveCount(0);
+  await f('protocol-rna').click();await expect(next).toBeDisabled();await expect(f('contrast-treated-only')).toHaveCount(0);
+  await f('protocol-protein').click();await expect(next).toBeDisabled();
+  await f('protocol-perturbation').click();await expect(f('contrast-treated-only')).toBeVisible();await expect(f('contrast-feedback')).toHaveCount(0);
+  await f('contrast-treated-only').click();await expect(next).toBeDisabled();await expect(f('contrast-feedback')).toContainText('110 − 60 = +50');
+  await f('contrast-reverse').click();await expect(next).toBeDisabled();
+  await f('contrast-interaction').click();await expect(next).toBeDisabled();await expect(f('contrast-feedback')).toContainText('+30');
+  await f('interpretation-sole').click();await expect(next).toBeDisabled();
+  await f('interpretation-proof').click();await expect(next).toBeDisabled();
+  await f('interpretation-contributes').click();
 }
 test('Guided exercises keeps progress and answer feedback during language changes', async ({page}) => {
   await page.goto('/multiomics/practice/?lang=en');
@@ -162,8 +174,10 @@ test('Airway case carries thresholds and blocks invalid QC/model',async({page})=
   await expect(page.getByTestId('airway-followup-report')).toContainText('Repeat the treated/control contrast');
   await expect(page.getByTestId('airway-report-count')).toHaveText('884');
   await expect(page.getByTestId('airway-transfer-report')).toContainText('Initial choices revised');
+  await expect(page.getByTestId('airway-function-report')).toContainText('Repeat the RNA assay');await expect(page.getByTestId('airway-function-report')).toContainText('+50');await expect(page.getByTestId('airway-function-report')).toContainText('Final conclusion: conditional contribution');
   await page.reload();
   await expect(page.getByTestId('airway-report-count')).toHaveText('884');
+  await expect(page.getByTestId('airway-function-report')).toContainText('Repeat the RNA assay');
   await page.getByTestId('language-toggle').getByRole('button',{name:'FR',exact:true}).click();
   await expect(page.getByTestId('airway-report-count')).toHaveText('884');
   await page.getByRole('button',{name:'Recommencer',exact:true}).click();
@@ -285,7 +299,7 @@ for(const [width,lang,theme] of airwayEvidenceConfigs){
   await page.getByTestId('airway-plan-effect').selectOption('2');
   await c.getByRole('button',{name:lang==='fr'?'Plus de gènes':'More genes',exact:true}).click();
   await page.getByTestId('airway-lock').click();await screenshot('07-frozen');
-  await advance();await expect(next).toBeDisabled();await c.getByTestId('airway-estimand-interaction').click();await expect(next).toBeDisabled();await expect(c.getByTestId('airway-estimand')).toContainText(lang==='fr'?'aucun degré de liberté résiduel':'no residual degrees of freedom');await c.getByTestId('airway-estimand-common').click();await solveAirwayInteraction(c,next);await c.getByTestId('airway-followup-cell').click();await expect(next).toBeDisabled();await screenshot('08a-alternative-followup');await c.getByTestId('airway-followup-technical').click();await expect(next).toBeEnabled();await screenshot('08-sensitivity');await advance();await expect(c.getByTestId('airway-followup-report')).toContainText(lang==='fr'?'Auditer les bibliothèques':'Audit libraries');
+  await advance();await expect(next).toBeDisabled();await c.getByTestId('airway-estimand-interaction').click();await expect(next).toBeDisabled();await expect(c.getByTestId('airway-estimand')).toContainText(lang==='fr'?'aucun degré de liberté résiduel':'no residual degrees of freedom');await c.getByTestId('airway-estimand-common').click();await solveAirwayInteraction(c,next);await c.getByTestId('airway-functional-transfer').screenshot({path:`test-results/airway-pilot/${width}-${lang}-${theme}-functional-transfer.png`,animations:'disabled',style:'[data-testid="site-header"] { visibility: hidden !important; }'});await c.getByTestId('airway-followup-cell').click();await expect(next).toBeDisabled();await screenshot('08a-alternative-followup');await c.getByTestId('airway-followup-technical').click();await expect(next).toBeEnabled();await screenshot('08-sensitivity');await advance();await expect(c.getByTestId('airway-followup-report')).toContainText(lang==='fr'?'Auditer les bibliothèques':'Audit libraries');
   await expect(c.getByTestId('airway-qc-report')).toContainText('4/4');
   const report=c.getByTestId('airway-report'),rubric=report.getByTestId('airway-report-rubric');
   await report.locator('details summary').click();
