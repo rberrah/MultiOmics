@@ -4,11 +4,16 @@
   import data from '#lib/multiomics/public-game-evidence/measurements.json';
   import volcano from '#lib/multiomics/public-game-evidence/airway-volcano.json';
   import AirwayVolcano from '#lib/components/AirwayVolcano.svelte';
-  import {defaults,restore,canAdvance,advance,summarize,pairingExperiment,swapAssignment,matches,correctQcChoice,changeHypothesis,chooseQc,interactionWitness,interactionDesign,emptyInteraction,restoreInteraction,chooseInteraction,interactionReady} from '#lib/multiomics/airway-case.js';
+  import {defaults,restore,canAdvance,advance,summarize,pairingExperiment,swapAssignment,matches,correctQcChoice,changeHypothesis,chooseQc,interactionWitness,interactionDesign,emptyInteraction,restoreInteraction,chooseInteraction,interactionReady,functionalWitness,emptyFunction,restoreFunction,chooseFunction,functionReady} from '#lib/multiomics/airway-case.js';
   import GameBatchLab from '#lib/components/GameBatchLab.svelte';
   export let review=false;
   let estimand='';
   let transfer=emptyInteraction();
+  let functional=emptyFunction();
+  const functionData=functionalWitness();
+  const protocolChoices=[['rna','Répéter le dosage ARN','Repeat the RNA assay'],['protein','Quantifier uniquement la protéine','Measure protein alone'],['perturbation','Protéine, perturbation ciblée et sauvetage contrôlé','Protein, targeted perturbation and controlled rescue']];
+  const contrastChoices=[['treated-only','+50','+50'],['reverse','−30','−30'],['interaction','+30','+30']];
+  const interpretationChoices=[['contributes','Le candidat contribue à la réponse dans ce scénario','The candidate contributes to the response in this scenario'],['sole','Le candidat explique toute la réponse','The candidate accounts for the entire response'],['proof','Le changement d’ARN prouve un mécanisme clinique','The RNA change proves a clinical mechanism']];
   const witness=interactionWitness();
   $: design=interactionDesign(transfer.plan);
   let batchPrediction='', showBatch=false, showRegister=false, checked=false;
@@ -21,7 +26,7 @@
   const hypotheses=[['drug','Réponse au médicament','Drug response'],['cell','Différences entre lignées','Differences between cell lines'],['technical','Variation technique','Technical variation']];
   $: fmt=new Intl.NumberFormat($language==='en'?'en':'fr',{maximumFractionDigits:3});
   $: summary=summarize(volcano,q,effect);
-  $: allowed=canAdvance(state)&&(state.step!==4||(estimand==='common'&&interactionReady(transfer)));
+  $: allowed=canAdvance(state)&&(state.step!==4||(estimand==='common'&&interactionReady(transfer)&&functionReady(functional)));
   $: pairing=pairingExperiment(pairs,state.mapping);
   $: positive=pairing.differences.filter(d=>d>0).length;
   $: range=Math.max(...pairing.differences)-Math.min(...pairing.differences);
@@ -34,9 +39,9 @@
   $: qcCorrect=correctQcChoice(state.hypothesis,state.qcChoice);
   onMount(()=>{
     try{state=restore(JSON.parse(localStorage.getItem('mo-airway-case-v3-'+(review?'review':'full'))||'null'),review);}catch{state=defaults(review);}
-    q=state.q;effect=state.effect;try{const saved=localStorage.getItem('mo-airway-estimand-'+(review?'review':'full'));estimand=state.step>=4&&['common','interaction','equal'].includes(saved??'')?(saved??''):'';}catch{estimand='';}try{transfer=state.step>=4?restoreInteraction(JSON.parse(localStorage.getItem('mo-airway-interaction-'+(review?'review':'full'))||'null')):emptyInteraction();}catch{transfer=emptyInteraction();}if(state.step===5&&(estimand!=='common'||!interactionReady(transfer)))state={...state,step:4,conclusion:''};ready=true;
+    q=state.q;effect=state.effect;try{const saved=localStorage.getItem('mo-airway-estimand-'+(review?'review':'full'));estimand=state.step>=4&&['common','interaction','equal'].includes(saved??'')?(saved??''):'';}catch{estimand='';}try{transfer=state.step>=4?restoreInteraction(JSON.parse(localStorage.getItem('mo-airway-interaction-'+(review?'review':'full'))||'null')):emptyInteraction();}catch{transfer=emptyInteraction();}try{functional=state.step>=4?restoreFunction(JSON.parse(localStorage.getItem('mo-airway-function-'+(review?'review':'full'))||'null')):emptyFunction();}catch{functional=emptyFunction();}if(state.step===5&&(estimand!=='common'||!interactionReady(transfer)||!functionReady(functional)))state={...state,step:4,conclusion:''};ready=true;
   });
-  $: if(ready){persist(state,q,effect,review);try{localStorage.setItem('mo-airway-estimand-'+(review?'review':'full'),estimand);localStorage.setItem('mo-airway-interaction-'+(review?'review':'full'),JSON.stringify(transfer));}catch{/* optional local progress */}}
+  $: if(ready){persist(state,q,effect,review);try{localStorage.setItem('mo-airway-estimand-'+(review?'review':'full'),estimand);localStorage.setItem('mo-airway-interaction-'+(review?'review':'full'),JSON.stringify(transfer));localStorage.setItem('mo-airway-function-'+(review?'review':'full'),JSON.stringify(functional));}catch{/* optional local progress */}}
   /** @param {ReturnType<typeof defaults>} s @param {number} qi @param {number} ei @param {boolean} mode */
   function persist(s,qi,ei,mode){try{localStorage.setItem('mo-airway-case-v3-'+(mode?'review':'full'),JSON.stringify({...s,q:qi,effect:ei}));}catch{/* optional local progress */}}
   async function focusStage(){
@@ -52,9 +57,11 @@
   }
   /** @param {string} key @param {string} value */
   function decide(key,value){transfer=chooseInteraction(transfer,key,value);state={...state,conclusion:''};}
+  /** @param {string} key @param {string} value */
+  function decideFunction(key,value){functional=chooseFunction(functional,key,value);state={...state,conclusion:''};}
   function next(){if(!allowed)return;const old=state.step;state=advance({...state,q,effect});if(old!==state.step)void focusStage();}
-  function back(){if(state.step<=4){estimand='';transfer=emptyInteraction();state={...state,conclusion:''};}state={...state,step:Math.max(review?3:0,state.step-1)};void focusStage();}
-  function reset(){estimand='';transfer=emptyInteraction();state=defaults(review);q=state.q;effect=state.effect;batchPrediction='';showBatch=false;showRegister=false;checked=false;void focusStage();}
+  function back(){if(state.step<=4){estimand='';transfer=emptyInteraction();functional=emptyFunction();state={...state,conclusion:''};}state={...state,step:Math.max(review?3:0,state.step-1)};void focusStage();}
+  function reset(){estimand='';transfer=emptyInteraction();functional=emptyFunction();state=defaults(review);q=state.q;effect=state.effect;batchPrediction='';showBatch=false;showRegister=false;checked=false;void focusStage();}
   /** @param {number} row @param {number} sample */
   function assign(row,sample){const mapping=swapAssignment(state.mapping,row,sample);state={...state,mapping,aligned:matches(mapping)===4,verified:false,qcChoice:'',locked:false,method:'',prediction:'',followup:'',conclusion:''};checked=false;}
   function verify(){checked=true;state={...state,verified:matches(state.mapping)===4};}
@@ -184,6 +191,29 @@
         {/if}
       </section>
     {/if}
+
+    {#if estimand==='common'&&interactionReady(transfer)}
+      <section class="batch-investigation" data-testid="airway-functional-transfer">
+        <h4>{t('Du transcriptome à la fonction : tester le mécanisme','From transcriptome to function: test the mechanism')}</h4>
+        <p>{t('Le contraste Airway mesure l’ARN de CRISPLD2. Il ne contient ni mesure de protéine ni intervention ciblée. Le scénario suivant est entièrement fictif et concerne un candidat X, pas CRISPLD2.','The Airway contrast measures CRISPLD2 RNA. It includes neither protein measurement nor targeted intervention. The following scenario is entirely fictional and concerns candidate X, not CRISPLD2.')}</p>
+        <p>{t('Après traitement, l’ARN de X est multiplié par quatre. Quelle expérience permettrait de passer d’une association transcriptionnelle à une contribution fonctionnelle ?','After treatment, X RNA increases fourfold. Which experiment could move from a transcriptional association to a functional contribution?')}</p>
+        <div class="choices">{#each protocolChoices as option}<button data-testid={'airway-function-protocol-'+option[0]} aria-pressed={functional.protocol===option[0]} onclick={()=>decideFunction('protocol',option[0])}>{t(option[1],option[2])}</button>{/each}</div>
+        {#if functional.protocol}<p role="status" data-testid="airway-function-protocol-feedback">{functional.protocol==='rna'?t('Une mesure ARN indépendante vérifie le signal transcriptionnel, pas la quantité de protéine ni sa contribution à la réponse. Révisez.','An independent RNA assay checks the transcriptional signal, not protein abundance or its contribution to the response. Revise.'):functional.protocol==='protein'?t('La protéine renseigne sur l’abondance, mais même sa variation ne démontre pas son rôle causal. Il faut une perturbation spécifique et des contrôles. Révisez.','Protein measures abundance, but even a protein change does not establish a causal role. Specific perturbation and controls are needed. Revise.'):t('Correct : mesurer la protéine, perturber X et restaurer son expression, puis comparer la réponse sous véhicule et traitement avec témoins appariés.','Correct: measure protein, perturb X and restore its expression, then compare vehicle and treatment responses with matched controls.')}</p>{/if}
+        {#if functional.protocol==='perturbation'}
+          <p>{t('Résultats simulés : perturbation de X (knockdown), puis sauvetage avec construction résistante. On suppose que le niveau protéique sous traitement, relatif à une même référence fictive, est ×2, ×1 et ×2 respectivement ; spécificité, viabilité, quantité de protéine et conditions identiques sont contrôlées dans ce modèle fictif.','Simulated results: X knockdown, then rescue with a resistant construct. Treated protein levels relative to a shared fictional reference are assumed to be ×2, ×1 and ×2 respectively; specificity, viability, protein abundance and matched conditions are controlled in this fictional model.')}</p>
+          <p>{t('Indice fonctionnel arbitraire : plus faible = réponse plus faible. Chaque groupe possède son propre témoin véhicule.','Arbitrary functional index: lower = lower response. Each group has its own vehicle control.')}</p>
+          <table><thead><tr><th scope="col">{t('Groupe','Group')}</th><th scope="col">{t('Véhicule','Vehicle')}</th><th scope="col">{t('Traité','Treated')}</th></tr></thead><tbody>{#each functionData.rows as row}<tr><th scope="row">{row.id==='control'?t('Témoin','Control'):row.id==='knockdown'?t('Knockdown','Knockdown'):t('Sauvetage','Rescue')}</th><td>{fmt.format(row.vehicle)}</td><td>{fmt.format(row.treated)}</td></tr>{/each}</tbody></table>
+          <p>{t('Calculez l’atténuation de l’effet du traitement après knockdown : (traité − véhicule) du knockdown moins (traité − véhicule) du témoin.','Calculate attenuation of the treatment effect after knockdown: (treated − vehicle) in knockdown minus (treated − vehicle) in control.')}</p>
+          <div class="choices">{#each contrastChoices as option}<button data-testid={'airway-function-contrast-'+option[0]} aria-pressed={functional.contrast===option[0]} onclick={()=>decideFunction('contrast',option[0])}>{t(option[1],option[2])}</button>{/each}</div>
+          {#if functional.contrast}<div role="status" data-testid="airway-function-contrast-feedback"><p>{functional.contrast==='treated-only'?t('110 − 60 = +50 ignore la différence de départ (120 contre 100). Soustrayez d’abord le véhicule dans chaque groupe.','110 − 60 = +50 ignores the baseline difference (120 versus 100). Subtract vehicle within each group first.'):functional.contrast==='reverse'?t('Vous avez inversé le contraste : le knockdown atténue la baisse, donc l’interaction est positive.','You reversed the contrast: knockdown attenuates the decrease, so the interaction is positive.'):t('Correct : (110 − 120) − (60 − 100) = +30. La baisse est atténuée de 30 unités.','Correct: (110 − 120) − (60 − 100) = +30. The decrease is attenuated by 30 units.')}</p><p>{t('Effets traité − véhicule : témoin −40 ; knockdown −10 ; sauvetage −38. Ces valeurs sont construites, sans estimation de variance ni test statistique.','Treated-minus-vehicle effects: control −40; knockdown −10; rescue −38. These are constructed values, without variance estimates or statistical tests.')}</p></div>{/if}
+          {#if functional.contrast==='interaction'}
+            <p>{t('Quelle conclusion est compatible avec l’atténuation et le sauvetage ?','Which conclusion is compatible with attenuation and rescue?')}</p>
+            <div class="choices">{#each interpretationChoices as option}<button data-testid={'airway-function-interpretation-'+option[0]} aria-pressed={functional.interpretation===option[0]} onclick={()=>decideFunction('interpretation',option[0])}>{t(option[1],option[2])}</button>{/each}</div>
+            {#if functional.interpretation}<p role="status" data-testid="airway-function-interpretation-feedback">{functional.interpretation==='contributes'?t('Correct : la perturbation atténue la réponse et le sauvetage la restaure presque. La baisse résiduelle de 10 unités laisse place à d’autres voies. En pratique, réplication biologique, incertitude et contrôle des effets hors cible seraient nécessaires.','Correct: perturbation attenuates the response and rescue nearly restores it. The residual decrease of 10 units leaves room for other pathways. In practice, biological replication, uncertainty and off-target controls would be needed.'):functional.interpretation==='sole'?t('La baisse de 10 unités persiste après knockdown : ce scénario ne démontre pas que X explique toute la réponse. Révisez.','A decrease of 10 units remains after knockdown: this scenario does not establish that X explains the whole response. Revise.'):t('Même cette expérience fictive ne démontrerait pas un bénéfice clinique. Le vrai dossier Airway ne contient que le contraste ARN. Révisez.','Even this fictional experiment would not establish clinical benefit. The actual Airway file contains only the RNA contrast. Revise.')}</p>{/if}
+          {/if}
+        {/if}
+      </section>
+    {/if}
     <p>{t('Évaluez la sensibilité à q en conservant votre filtre d’amplitude. Les trois résultats proviennent du même contraste gelé ; aucune réestimation.','Evaluate sensitivity to q while retaining your effect-size filter. All three results come from the same frozen contrast; no refitting.')}</p>
     <p>{state.prediction==='fewer'?t('Votre prédiction est compatible avec les résultats :','Your prediction is consistent with the results:'):state.prediction==='more'?t('Un seuil q plus strict ne peut pas ajouter de gènes à un ensemble filtré sur les mêmes valeurs q.','A stricter q threshold cannot add genes to a set filtered using the same q-values.'):t('Le filtre ne réajuste pas DESeq2 : les effets et les valeurs q restent ceux du contraste gelé.','Filtering does not refit DESeq2: effects and q-values remain those of the frozen contrast.')} </p>
     <p class="brief">|log2FC| ≥ {fmt.format(summary.effect)}</p>
@@ -206,7 +236,9 @@
   {:else}
     <section class="report" data-testid="airway-report"><p data-testid="airway-estimand-report">{t('Contraste commun ajusté sur la lignée ; interaction non établie par les résultats fournis.','Common contrast adjusted for cell line; interaction not established by the supplied results.')}</p><h4>{t('Votre conclusion','Your conclusion')}</h4>
     <p data-testid="airway-transfer-report">{t('Contre-exemple fictif : moyenne +1 dans les deux cas, contrastes d’interaction 0 et −4 ; réplication biologique proposée (16 cultures, 8 paramètres, 8 degrés de liberté résiduels sous les hypothèses du plan).','Fictional counterexample: mean +1 in both cases, interaction contrasts 0 and −4; biological replication proposed (16 cultures, 8 parameters, 8 residual degrees of freedom under the design assumptions).')} {transfer.firstPrediction==='same'&&transfer.firstPlan==='biological'?t('Choix initiaux corrects.','Initial choices correct.'):t('Choix initiaux révisés après calcul.','Initial choices revised after calculation.')}</p>
-    <p>{t('Contraste apparié ~ cell + dex, quatre unités biologiques, huit mesures.','Paired contrast ~ cell + dex, four biological units, eight assays.')}</p>
+    
+    <p data-testid="airway-function-report">{t('Validation fonctionnelle fictive (X, distinct d’Airway) : effets −40, −10, −38 ; atténuation +30, sauvetage presque complet, réponse résiduelle. Contribution compatible, pas mécanisme exclusif ni preuve clinique.','Fictional functional validation (X, separate from Airway): effects −40, −10, −38; attenuation +30, near-complete rescue, residual response. Compatible contribution, not an exclusive mechanism or clinical evidence.')} {t('Premiers choix : ','First choices: ')}{t(protocolChoices.find(o=>o[0]===functional.firstProtocol)?.[1]??'',protocolChoices.find(o=>o[0]===functional.firstProtocol)?.[2]??'')} · {t(contrastChoices.find(o=>o[0]===functional.firstContrast)?.[1]??'',contrastChoices.find(o=>o[0]===functional.firstContrast)?.[2]??'')} · {t(interpretationChoices.find(o=>o[0]===functional.firstInterpretation)?.[1]??'',interpretationChoices.find(o=>o[0]===functional.firstInterpretation)?.[2]??'')}. {t('Conclusion retenue : contribution conditionnelle.','Final conclusion: conditional contribution.')}</p>
+<p>{t('Contraste apparié ~ cell + dex, quatre unités biologiques, huit mesures.','Paired contrast ~ cell + dex, four biological units, eight assays.')}</p>
     <p>q BH ≤ {fmt.format(summary.q)} · |log2FC| ≥ {fmt.format(summary.effect)} · <strong data-testid="airway-report-count">{fmt.format(summary.count)}</strong> / 17 199 {t('gènes retenus','genes retained')}.</p>
     <p>CRISPLD2 : log2FC = {fmt.format(volcano.marker.log2FC)} · q = 2.05 × 10⁻⁴⁵ · {t('rapport estimé','fitted ratio')} ≈ {fmt.format(summary.fold)}.</p>
     {#if state.hypothesis}<p data-testid="airway-followup-report">{t('Hypothèse initiale : ','Initial hypothesis: ')}<strong>{t(hypotheses.find(h=>h[0]===state.hypothesis)?.[1]??'',hypotheses.find(h=>h[0]===state.hypothesis)?.[2]??'')}</strong> · {t('Expérience proposée, non réalisée : ','Proposed experiment, not performed: ')}{t(followups.find(h=>h[0]===state.followup)?.[1]??'',followups.find(h=>h[0]===state.followup)?.[2]??'')}</p>{/if}
@@ -274,7 +306,7 @@
  .choices button{width:100%;min-width:0;white-space:normal;overflow-wrap:anywhere;text-align:left}
  .choices button[aria-pressed=true]{background:var(--bg-tertiary);font-weight:600}
  /* Preserve readable whole labels in the two five-/three-column teaching tables at 320px. */
- [data-testid="airway-interaction-transfer"] th,[data-testid="airway-interaction-transfer"] td{padding:.35rem .25rem;overflow-wrap:normal;word-break:normal}
- [data-testid="airway-interaction-transfer"] thead th{font-size:.875rem;white-space:nowrap}
+ [data-testid="airway-interaction-transfer"] th,[data-testid="airway-interaction-transfer"] td,[data-testid="airway-functional-transfer"] th,[data-testid="airway-functional-transfer"] td{padding:.35rem .25rem;overflow-wrap:normal;word-break:normal}
+ [data-testid="airway-interaction-transfer"] thead th,[data-testid="airway-functional-transfer"] thead th{font-size:.875rem;white-space:nowrap}
 }
 </style>
