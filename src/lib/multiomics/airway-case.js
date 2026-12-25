@@ -127,3 +127,37 @@ export function chooseInteraction(s,key,value){
 }
 /** @param {ReturnType<typeof emptyInteraction>} s */
 export function interactionReady(s){return s.prediction==='same'&&s.plan==='biological';}
+
+// Independent fictional validation of a candidate gene, not an Airway result.
+// The arbitrary functional response index is additive; smaller values indicate a lower response.
+export function functionalWitness(){
+ const rows=[{id:'control',vehicle:100,treated:60,protein:2},{id:'knockdown',vehicle:120,treated:110,protein:1},{id:'rescue',vehicle:105,treated:67,protein:2}].map(r=>({...r,effect:r.treated-r.vehicle}));
+ return {rows,attenuation:rows[1].effect-rows[0].effect,treatedOnly:rows[1].treated-rows[0].treated,rescueEffect:rows[2].effect};
+}
+const functionChoices={protocol:['rna','protein','perturbation'],contrast:['treated-only','reverse','interaction'],interpretation:['contributes','sole','proof']};
+export function emptyFunction(){return {protocol:'',firstProtocol:'',contrast:'',firstContrast:'',interpretation:'',firstInterpretation:''};}
+/** @param {unknown} raw */
+export function restoreFunction(raw){
+ const s=emptyFunction();
+ if(!raw||typeof raw!=='object')return s;
+ const x=/** @type {Record<string,unknown>} */(raw);
+ for(const key of /** @type {const} */(['protocol','contrast','interpretation'])){
+  const firstKey=/** @type {'firstProtocol'|'firstContrast'|'firstInterpretation'} */('first'+key[0].toUpperCase()+key.slice(1));
+  const value=x[key],first=x[firstKey];
+  s[firstKey]=typeof first==='string'&&functionChoices[key].includes(first)?first:'';
+  s[key]=typeof value==='string'&&functionChoices[key].includes(value)?value:'';
+  if(!s[firstKey])s[firstKey]=s[key];
+ }
+ if(s.protocol!=='perturbation'){s.contrast='';s.interpretation='';}
+ else if(s.contrast!=='interaction')s.interpretation='';
+ return s;
+}
+/** @param {ReturnType<typeof emptyFunction>} s @param {string} key @param {string} value */
+export function chooseFunction(s,key,value){
+ if(key==='protocol'&&functionChoices.protocol.includes(value))return {...s,protocol:value,firstProtocol:s.firstProtocol||value,contrast:value===s.protocol?s.contrast:'',interpretation:value===s.protocol?s.interpretation:''};
+ if(key==='contrast'&&s.protocol==='perturbation'&&functionChoices.contrast.includes(value))return {...s,contrast:value,firstContrast:s.firstContrast||value,interpretation:value===s.contrast?s.interpretation:''};
+ if(key==='interpretation'&&s.protocol==='perturbation'&&s.contrast==='interaction'&&functionChoices.interpretation.includes(value))return {...s,interpretation:value,firstInterpretation:s.firstInterpretation||value};
+ return s;
+}
+/** @param {ReturnType<typeof emptyFunction>} s */
+export function functionReady(s){return s.protocol==='perturbation'&&s.contrast==='interaction'&&s.interpretation==='contributes';}
