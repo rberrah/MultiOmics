@@ -1,24 +1,34 @@
 <script>
  import {onMount} from 'svelte';
  import {language} from '#lib/stores/language.js';
- import {restoreDiet,chooseDiet,dietCounts} from '#lib/multiomics/nutrimouse-diet-transfer.js';
+ import {restoreDiet,chooseDiet,choosePreprocessing,dietCounts,preprocessingCount,dietReady} from '#lib/multiomics/nutrimouse-diet-transfer.js';
  $: en=$language==='en';
  let state=restoreDiet(null),ready=false;
  const counts=dietCounts();
- const choices=[['independent','Séparer les blocs indépendamment','Split blocks independently'],['diet','Réserver un régime entier, préserver les paires et ajuster sur apprentissage','Hold out a whole diet, preserve pairs and fit on training'],['reuse','Réutiliser le test de dix souris','Reuse the ten-mouse holdout']];
+ const choices=[['independent','Séparer les blocs indépendamment','Split blocks independently'],['diet','Réserver un régime entier et préserver les paires par souris','Hold out a whole diet and preserve mouse-level pairs'],['reuse','Réutiliser le test de dix souris','Reuse the ten-mouse holdout']];
+ const prep=[['all','Ajuster sur les 40 souris avant découpage','Fit on all 40 mice before splitting'],['train','Ajuster sur les 32 souris d’apprentissage','Fit on the 32 training mice'],['test','Ajuster séparément sur les 8 souris test','Fit separately on the 8 test mice']];
  const key='mo-nutri-diet-transfer-v1';
  onMount(()=>{try{state=restoreDiet(JSON.parse(localStorage.getItem(key)||'null'))}catch{}ready=true});
  $: if(ready){try{localStorage.setItem(key,JSON.stringify(state))}catch{}}
 </script>
 <section aria-label={en?'Diet transfer exercise':'Exercice de transfert par régime'} data-testid="nutri-diet-transfer">
  <h4>{en?'Transfer exercise: unseen diet':'Exercice de transfert : régime inédit'}</h4>
- <p>{en?'Choose a validation design before preprocessing. This is a proposed design, not a fitted result.':'Choisissez un plan de validation avant prétraitement. Il s’agit d’un plan proposé, pas d’un résultat ajusté.'}</p>
- {#each choices as c}<button type="button" aria-pressed={state.current===c[0]} onclick={()=>state=chooseDiet(state,c[0])}>{en?c[2]:c[1]}</button>{/each}
+ <p>{en?'Choose a validation design and then the preprocessing fit population. This is a proposed design, not a fitted result.':'Choisissez un plan de validation puis la population d’ajustement du prétraitement. Il s’agit d’un plan proposé, pas d’un résultat ajusté.'}</p>
+ <fieldset><legend>{en?'Which split tests an unseen diet?':'Quel découpage teste un régime inédit ?'}</legend>
+ {#each choices as c}<button type="button" disabled={!ready} data-testid={'nutri-diet-'+c[0]} aria-pressed={state.current===c[0]} onclick={()=>state=chooseDiet(state,c[0])}>{en?c[2]:c[1]}</button>{/each}
+ </fieldset>
  {#if state.current}
- <p role="status">{state.current==='independent'?(en?'Revise: independent splits break mouse-level pairing.':'À corriger : les séparations indépendantes rompent les paires par souris.'):state.current==='reuse'?(en?'Revise: the existing split does not establish that a diet is absent from training.':'À corriger : le découpage existant ne garantit pas un régime absent de l’apprentissage.'):(en?'Correct: reserve the whole diet before fitting preprocessing.':'Correct : réservez le régime entier avant ajustement du prétraitement.')}</p>
- <p>5 × 2 × 4 = {counts.total}; 2 × 4 = {counts.test}; {counts.total} − {counts.test} = {counts.train}.</p>
- {#if state.current==='diet'}<p data-testid="nutri-diet-report">{en?'First choice:':'Premier choix :'} {choices.find(c=>c[0]===state.first)?.[en?2:1]} · {en?'Final design: 32 training, 8 holdout; internal group validation, not external validation. No predictive score computed.':'Plan final : 32 apprentissage, 8 test ; validation interne par groupe, pas externe. Aucun score prédictif calculé.'}</p>{:else}<p>{en?'Correct your choice to complete the report.':'Corrigez votre choix pour terminer le rapport.'}</p>{/if}
+ <p role="status" data-testid="nutri-diet-feedback">{state.current==='independent'?(en?'Revise: independent splits break mouse-level pairing, so the blocks can describe different mice.':'À corriger : les séparations indépendantes rompent les paires par souris, les blocs peuvent décrire des souris différentes.'):state.current==='reuse'?(en?'Revise: the existing 30/10 split does not establish that a diet is absent from training.':'À corriger : le découpage 30/10 existant ne garantit pas un régime absent de l’apprentissage.'):(en?'Correct: reserve the whole diet, keeping each mouse and both omics blocks together.':'Correct : réservez le régime entier, en conservant chaque souris et ses deux blocs omiques ensemble.')}</p>
  {/if}
- <button type="button" onclick={()=>state=restoreDiet(null)}>{en?'Reset exercise':'Réinitialiser l’exercice'}</button>
+ {#if state.current==='diet'}
+ <table data-testid="nutri-diet-counts"><caption>{en?'Balanced design (schematic counts, not a new fit)':'Plan équilibré (effectifs schématiques, pas un nouvel ajustement)'}</caption><thead><tr><th scope="col">{en?'Partition':'Partition'}</th><th scope="col">{en?'Diets':'Régimes'}</th><th scope="col">{en?'Mice':'Souris'}</th></tr></thead><tbody><tr><th scope="row">{en?'Training':'Apprentissage'}</th><td>4</td><td>{counts.train}</td></tr><tr><th scope="row">{en?'Holdout':'Test réservé'}</th><td>1</td><td>{counts.test}</td></tr></tbody></table>
+ <p>{en?'Each diet: two genotypes × four mice = eight mice.':'Chaque régime : deux génotypes × quatre souris = huit souris.'}</p>
+ <fieldset><legend>{en?'Where can the imputation, scaling and PCA be fitted?':'Où apprendre l’imputation, la standardisation et l’ACP ?'}</legend>
+ {#each prep as c}<button type="button" disabled={!ready} data-testid={'nutri-pre-'+c[0]} aria-pressed={state.preCurrent===c[0]} onclick={()=>state=choosePreprocessing(state,c[0])}>{en?c[2]:c[1]}</button>{/each}
+ </fieldset>
+ {#if state.preCurrent}<p role="status" data-testid="nutri-pre-feedback">{en?'Fit population: ':'Population d’ajustement : '}{preprocessingCount(state.preCurrent)}. {state.preCurrent==='all'?(en?'Revise: the eight held-out mice influence the fitted transformations, contaminating the test.':'À corriger : les huit souris réservées influencent les transformations apprises, contaminant le test.'):state.preCurrent==='test'?(en?'Revise: a transformation re-estimated on test changes the fitted pipeline and is unavailable for a single future prediction.':'À corriger : une transformation réestimée sur le test modifie la chaîne ajustée et n’est pas disponible pour une prédiction future individuelle.'):(en?'Correct: freeze transformations learned on training; apply unchanged to the held-out diet.':'Correct : gelez les transformations apprises sur l’entraînement ; appliquez-les sans réestimation au régime réservé.')}</p>{/if}
+ {/if}
+ {#if dietReady(state)}<div data-testid="nutri-diet-report" role="status"><strong>{en?'Design completed':'Plan complété'}</strong><p>{en?'First split: ':'Premier découpage : '}{choices.find(c=>c[0]===state.first)?.[en?2:1]}</p><p>{en?'First preprocessing choice: ':'Premier prétraitement : '}{prep.find(c=>c[0]===state.preFirst)?.[en?2:1]}</p><p>{en?'Final design: 32 training, 8 holdout; one diet held out, mouse-level pairs, training-only transformations. Internal group validation, not external validation. No predictive score computed.':'Plan final : 32 apprentissage, 8 test ; un régime réservé, paires par souris, transformations apprises sur l’entraînement uniquement. Validation interne par groupe, pas externe. Aucun score prédictif calculé.'}</p></div>{/if}
+ <button type="button" disabled={!ready} data-testid="nutri-diet-reset" onclick={()=>state=restoreDiet(null)}>{en?'Reset exercise':'Réinitialiser l’exercice'}</button>
 </section>
-<style>section{display:grid;gap:.6rem;min-width:0}button{font:inherit;min-height:44px;text-align:left;background:var(--bg-primary);color:var(--text-primary);border:1px solid var(--border-strong);padding:.5rem}button[aria-pressed=true]{border:2px solid var(--accent-pk)}button:focus-visible{outline:2px solid var(--accent-pk)}</style>
+<style>section{display:grid;gap:.6rem;min-width:0}fieldset{display:grid;gap:.4rem;min-width:0;border:1px solid var(--border-strong);padding:.6rem}legend{white-space:normal;max-width:100%}button{font:inherit;min-height:44px;text-align:left;background:var(--bg-primary);color:var(--text-primary);border:1px solid var(--border-strong);padding:.5rem}button[aria-pressed=true]{border:2px solid var(--accent-pk)}button:focus-visible{outline:2px solid var(--accent-pk)}table{width:100%;border-collapse:collapse;font:inherit}caption{text-align:left}th,td{text-align:left;padding:.35rem;border-bottom:1px solid var(--border-strong);overflow-wrap:anywhere}</style>
