@@ -120,7 +120,7 @@
     return direction+'. '+inference+ratio;
   }
 
-  const questionRows=()=>[
+  const questionRows=(/** @type {(fr:string, en:string)=>string} */ t)=>[
     [t('Cadre de l’étude','Study setting'),t('Intervention clinique','Clinical intervention'),MULTIOMICS_DEMO_UI_STATE.studySetting],
     [t('Unité biologique','Biological unit'),t('Participant / sujet','Participant / subject'),MULTIOMICS_DEMO_UI_STATE.unitType],
     [t('Plan','Design'),t('Mesures répétées','Repeated measures'),MULTIOMICS_DEMO_UI_STATE.designType],
@@ -296,7 +296,7 @@
       <table data-testid="guided-demo-questionnaire">
         <thead><tr><th>{t('Question','Question')}</th><th>{t('Réponse affichée','Displayed answer')}</th><th>{t('Valeur utilisée par le moteur','Engine value')}</th></tr></thead>
         <tbody>
-          {#each questionRows() as row}
+          {#each questionRows(t) as row}
             <tr><td>{row[0]}</td><td><strong>{row[1]}</strong></td><td><code>{row[2]}</code></td></tr>
           {/each}
         </tbody>
