@@ -1,6 +1,6 @@
 # Nutrimouse — transfer exercise / exercice de transfert
 
-Source: mixOmics Nutrimouse, frozen teaching measurements at 817066c7, public-game-evidence/measurements.json. 40 paired mice, 120 gene features and 21 lipid features in original study; the existing teaching replay uses only two measured features.
+Source: mixOmics Nutrimouse, frozen teaching measurements at 817066c7, src/lib/multiomics/public-game-evidence/measurements.json. 40 paired mice, 120 gene features and 21 lipid features in original study; the existing teaching replay uses only two measured features.
 
 ## FR — Décision avant correction
 
@@ -26,4 +26,4 @@ Required correction: B. The balanced design has five diets, two genotypes and fo
 
 Report: first choice, corrected choice, 32/8, mouse as unit, held-out diet, training-only preprocessing; internal group validation, not external validation.
 
-Source for factorial design: https://mixomics.org/case-studies/rcca-nutrimouse-case-study-2/ and mixOmics reference manual. This is a proposed transfer exercise, not a new Game or a claim of implemented UI.
+Source for factorial design: https://mixomics.org/case-studies/rcca-nutrimouse-case-study-2/ and mixOmics reference manual. The linked transfer exercise now implements two choices: the grouped split, then the preprocessing fit population (40/all, 32/training, 8/test). Only the 32 training mice may fit imputation, scaling and PCA. Incorrect choices display their respective fit population and consequence; both first decisions remain visible after correction, and changing the split invalidates the dependent decision. The table shows design counts, not measured diet labels or fitted predictive results. Browser qualification remains required.
