@@ -9,6 +9,16 @@
     { level:['Intermédiaire','Intermediate'], title:['Amplitude d’effet','Effect size'], prompt:['Exemple simulé : un gène a une expression moyenne normalisée de 20 dans le contrôle et 80 sous traitement. Calculez le log2 du rapport des moyennes (traitement / contrôle).','Simulated example: a gene has mean normalized expression of 20 in control and 80 under treatment. Calculate the log2 ratio of means (treatment / control).'], solution:['log2(80/20) = 2. Cela représente un rapport de quatre, pas une preuve de significativité ni une estimation DESeq2 ajustée.','log2(80/20) = 2. This is a four-fold ratio, not evidence of significance or an adjusted DESeq2 estimate.'] },
     { level:['Avancé','Advanced'], title:['Validation multi-omique','Multi-omics validation'], prompt:['Nutrimouse contient 40 animaux avec deux couches mesurées par animal. Pour un test sur 10 animaux, combien restent pour apprendre la normalisation et sélectionner les variables ? Où placer les deux couches d’un même animal ?','Nutrimouse has 40 animals with two measured layers per animal. With 10 held-out animals, how many remain for fitting scaling and feature selection? Where should both layers of one animal go?'], solution:['30 animaux d’apprentissage. Les deux couches de chaque animal restent dans le même ensemble. Les 10 animaux de test ne participent ni à la sélection ni au prétraitement appris.','30 training animals. Both layers from each animal stay in the same split. The 10 test animals do not contribute to selection or learned preprocessing.'] }
   ];
+  let rankPlan = '';
+  let rankAnswer = '';
+  let rankFirst = '';
+  let rankChecked = false;
+  function verifyRank() {
+    if (!rankPlan || !rankAnswer.trim()) return;
+    if (!rankFirst) rankFirst = rankPlan + ': ' + rankAnswer;
+    rankChecked = true;
+  }
+  $: rankCorrect = rankChecked && rankPlan === 'paired' && Number(rankAnswer) === 3;
 </script>
 <svelte:head><title>{t('Exercices — Omics Explain','Practice — Omics Explain')}</title></svelte:head>
 <a href={resolve('multiomics/')}>{t('Retour à Omics Explain','Back to Omics Explain')}</a>
@@ -23,6 +33,22 @@
   </section>
 {/each}
 <section id="native-interpretation" class="native-exercises"><h2>{t('Interpréter des résultats natifs Nutrimouse','Interpret native Nutrimouse results')}</h2><p>{t('Rédigez une conclusion avant d’ouvrir les corrections.','Write a conclusion before revealing the worked answers.')}</p><h3>{t('Valeur ajoutée','Added value')}</h3><p>{t('DIABLO, ARN seul et lipides seuls : BER = 5 % sur les mêmes deux séparations. La BER après rupture d’appariement est 10 %. Distinguez performance, valeur ajoutée et validité de l’appariement.','DIABLO, RNA only and lipids only: BER = 5% on the same two splits. BER after broken pairing is 10%. Distinguish performance, added value and pairing validity.')}</p><details><summary>{t('Correction argumentée','Worked interpretation')}</summary><p>{t('La performance est bonne sur ces séparations internes, mais ΔBER = 0 par rapport aux modèles mono-omiques. La hausse après rupture ne prouve pas une synergie : les répétitions réutilisent des animaux et un contrôle négatif ne remplace pas une validation externe.','Performance is good on these internal splits, but ΔBER = 0 against either single-omic model. The increase after broken pairing does not prove synergy: splits reuse mice and a negative control does not replace external validation.')}</p></details><h3>{t('Facteur et preuve biologique','Factor and biological evidence')}</h3><p>{t('MOFA2 : R² partiel maximal génotype = 0,5313 avec appariement et 0,5568 après rupture ; régime = 0,6846 et 0,5032. Que pouvez-vous affirmer ?','MOFA2: maximum partial R² for genotype = 0.5313 with pairing and 0.5568 after breaking it; diet = 0.6846 and 0.5032. What can you conclude?')}</p><details><summary>{t('Correction argumentée','Worked interpretation')}</summary><p>{t('Il existe des associations post-ajustement dans les deux scénarios. Leur persistance malgré un appariement invalide empêche de conclure à une synergie. Il ne s’agit pas du R² de reconstruction des matrices. Vérifier les identifiants, les méthodes de prétraitement et les comparateurs mono-omiques.','Post-fit associations exist in both scenarios. Persistence despite invalid pairing prevents a synergy conclusion. These are not matrix reconstruction R² values. Check identifiers, preprocessing and single-omic comparators.')}</p></details><p><a href={resolve('multiomics/learn/')+'?lang='+$language+'#nutrimouse-native-evidence'}>{t('Revoir les résultats et leurs sources','Review results and sources')}</a></p></section>
+<section class="exercise" id="airway-design-rank">
+<h2>{t('Airway : rang du plan','Airway: design rank')}</h2>
+<p>{t('Quatre lignées mesurées deux fois : huit observations. Choisissez le plan puis calculez 8 − rang(X).','Four cell lines measured twice: eight observations. Choose the design and calculate 8 − rank(X).')}</p>
+<fieldset><legend>{t('Plan','Design')}</legend>
+<label><input type="radio" bind:group={rankPlan} value="paired" onchange={()=>rankChecked=false}/> ~ subject_id + condition</label>
+<label><input type="radio" bind:group={rankPlan} value="unpaired" onchange={()=>rankChecked=false}/> ~ condition</label>
+<label><input type="radio" bind:group={rankPlan} value="interaction" onchange={()=>rankChecked=false}/> ~ subject_id * condition</label>
+</fieldset>
+<label>{t('Degrés résiduels','Residual degrees of freedom')} <input type="text" inputmode="numeric" bind:value={rankAnswer} oninput={()=>rankChecked=false}/></label>
+<button onclick={verifyRank} disabled={!rankPlan || !rankAnswer.trim()}>{t('Vérifier','Check')}</button>
+{#if rankChecked}
+<p role="status">{rankPlan==='unpaired'?t('Rang 2, six degrés résiduels : le bloc biologique est ignoré.','Rank 2, six residual degrees: biological blocking is ignored.'):rankPlan==='interaction'?t('Rang 8, zéro degré résiduel : modèle saturé.','Rank 8, zero residual degrees: saturated model.'):t('Intercept + trois indicatrices de lignée + traitement : rang 5, donc 8 − 5 = 3. Ce calcul ne constitue pas un test DESeq2.','Intercept + three cell-line indicators + treatment: rank 5, so 8 − 5 = 3. This calculation is not a DESeq2 test.')}</p>
+{#if rankCorrect}<p>{t('Rapport : plan apparié, trois degrés résiduels. Premier choix :','Report: paired design, three residual degrees. First choice:')} {rankFirst}</p>{:else}<p>{t('Corrigez avant le rapport.','Correct before receiving the report.')}</p>{/if}
+{/if}
+<p><a href={resolve('multiomics/learn/')}>{t('Revoir les méthodes','Review methods')}</a></p>
+</section>
 <GuidedOmicsQuestions/>
 <TransversalInterpretation lang={$language} />
 <p><a href={resolve('multiomics/learn/')}>{t('Revoir le cours','Review the course')}</a> · <a href={resolve('multiomics/game/')}>{t('Jouer à Mo Game','Play Mo Game')}</a> · <a href={resolve('multiomics/tool/')}>{t('Ouvrir l’outil','Open the tool')}</a></p>
