@@ -74,3 +74,19 @@ for(const [i,p] of omission.points.entries()){assert.equal(p.id,ids[i]);near(p.d
 assert.throws(()=>nutriOmitAudit(m.test.slice(0,9)));assert.throws(()=>nutriOmitAudit([...m.test.slice(0,9),m.test[0]]));assert.throws(()=>nutriOmitAudit(m.test.map(p=>({...p,pred:NaN}))));
 assert.equal(restoreNutri({...completed,omitInspectId:999}).omitInspectId,4);
 console.log('Nutrimouse ten actual deletion sensitivities and mandatory sign/interpretation recovery passed.');
+
+// Diet-transfer design: all first/final choices, persistence, invalid input and reset.
+import {dietChoices,restoreDiet,chooseDiet,dietCounts} from '../src/lib/multiomics/nutrimouse-diet-transfer.js';
+assert.deepEqual(dietCounts(),{total:40,test:8,train:32});
+for(const first of dietChoices){
+  for(const current of dietChoices){
+    const state=chooseDiet(chooseDiet(restoreDiet(null),first),current);
+    assert.deepEqual(state,{first,current});
+    assert.deepEqual(restoreDiet(JSON.parse(JSON.stringify(state))),state);
+    assert.deepEqual(chooseDiet(state,'invalid'),state);
+  }
+}
+assert.deepEqual(restoreDiet({first:'diet',current:'invalid'}),{first:'',current:''});
+assert.deepEqual(restoreDiet({first:'invalid',current:'reuse'}),{first:'reuse',current:'reuse'});
+assert.deepEqual(restoreDiet(null),{first:'',current:''});
+console.log('Nutrimouse diet transfer design contracts passed');
