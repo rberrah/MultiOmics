@@ -74,3 +74,32 @@ for(const [i,p] of omission.points.entries()){assert.equal(p.id,ids[i]);near(p.d
 assert.throws(()=>nutriOmitAudit(m.test.slice(0,9)));assert.throws(()=>nutriOmitAudit([...m.test.slice(0,9),m.test[0]]));assert.throws(()=>nutriOmitAudit(m.test.map(p=>({...p,pred:NaN}))));
 assert.equal(restoreNutri({...completed,omitInspectId:999}).omitInspectId,4);
 console.log('Nutrimouse ten actual deletion sensitivities and mandatory sign/interpretation recovery passed.');
+
+// Diet-transfer design and preprocessing: first/current choices, invalidation and exact scope.
+import {dietChoices,preprocessingChoices,restoreDiet,chooseDiet,choosePreprocessing,dietCounts,preprocessingCount,dietReady} from '../src/lib/multiomics/nutrimouse-diet-transfer.js';
+assert.deepEqual(dietCounts(),{total:40,test:8,train:32});
+assert.deepEqual(preprocessingChoices.map(preprocessingCount),[40,32,8]);
+assert.equal(preprocessingCount('invalid'),null);
+for(const first of dietChoices)for(const current of dietChoices){
+ const state=chooseDiet(chooseDiet(restoreDiet(null),first),current);
+ assert.deepEqual(state,{first,current,preFirst:'',preCurrent:''});
+ assert.deepEqual(restoreDiet(JSON.parse(JSON.stringify(state))),state);
+ assert.deepEqual(chooseDiet(state,'invalid'),state);
+ assert.equal(dietReady(state),false);
+ if(current!=='diet'){assert.deepEqual(choosePreprocessing(state,'train'),state);continue;}
+ for(const preFirst of preprocessingChoices)for(const preCurrent of preprocessingChoices){
+  const next=choosePreprocessing(choosePreprocessing(state,preFirst),preCurrent);
+  assert.deepEqual(next,{...state,preFirst,preCurrent});
+  assert.deepEqual(restoreDiet(JSON.parse(JSON.stringify(next))),next);
+  assert.equal(dietReady(next),preCurrent==='train');
+  assert.deepEqual(choosePreprocessing(next,'invalid'),next);
+  assert.deepEqual(chooseDiet(next,'diet'),next);
+  const revised=chooseDiet(chooseDiet(next,'reuse'),'diet');
+  assert.equal(revised.first,first);assert.equal(revised.preFirst,'');assert.equal(revised.preCurrent,'');assert.equal(dietReady(revised),false);
+ }
+}
+assert.deepEqual(restoreDiet({first:'diet',current:'invalid'}),{first:'',current:'',preFirst:'',preCurrent:''});
+assert.deepEqual(restoreDiet({first:'invalid',current:'reuse',preFirst:'all',preCurrent:'train'}),{first:'reuse',current:'reuse',preFirst:'',preCurrent:''});
+assert.equal(dietReady(restoreDiet({first:'diet',current:'diet'})),false);
+assert.deepEqual(restoreDiet(null),{first:'',current:'',preFirst:'',preCurrent:''});
+console.log('Nutrimouse diet transfer design, preprocessing and recovery contracts passed');
