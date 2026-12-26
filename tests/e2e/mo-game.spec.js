@@ -218,7 +218,16 @@ test('Nutrimouse connects measured pairs, frozen fit and held-out report',async(
  await expect(page.getByTestId('nutri-loss-workspace')).toContainText('mean bar value is ΔMSE, not ΔRMSE');
  await page.getByTestId('nutri-loss-mae').click();await expect(page.getByTestId('nutri-loss-delta')).toHaveText('0.063');
  await page.setViewportSize({width:320,height:900});expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(2);
- await next.click();await expect(page.getByTestId('nutri-delta')).toHaveText('0.063');
+ await expect(next).toBeDisabled();await expect(page.getByTestId('nutri-omit-range')).toHaveCount(0);
+ await page.getByTestId('nutri-omit-reversal').click();await expect(page.getByTestId('nutri-omit-feedback')).toContainText('Magnitude changes, not sign');await expect(next).toBeDisabled();
+ await expect(page.getByTestId('nutri-omit-positive')).toHaveText('10/10');
+ await page.getByTestId('nutri-omit-select').selectOption('40');await expect(page.getByTestId('nutri-omit-selected')).toContainText('0.01');
+ await page.reload();await page.getByRole('button',{name:'Full Nutrimouse study'}).click();await expect(page.getByTestId('nutri-omit-reversal')).toHaveAttribute('aria-pressed','true');await expect(page.getByTestId('nutri-omit-select')).toHaveValue('40');
+ await page.getByTestId('nutri-omit-stable').click();await expect(next).toBeDisabled();
+ await page.getByTestId('nutri-omit-interpret-external').click();await expect(page.getByTestId('nutri-omit-interpret-feedback')).toContainText('previously examined holdout');await expect(next).toBeDisabled();
+ await page.getByTestId('nutri-omit-interpret-exclude').click();await expect(page.getByTestId('nutri-omit-interpret-feedback')).toContainText('selects the result');await expect(next).toBeDisabled();
+ await page.getByTestId('nutri-omit-interpret-local').click();await expect(next).toBeEnabled();
+ await next.click();await expect(page.getByTestId('nutri-delta')).toHaveText('0.063');await expect(page.getByTestId('nutri-omit-report')).toContainText('reversal possible');await expect(page.getByTestId('nutri-omit-report')).toContainText('First interpretation: independent validation');
  // At 320px the shared language controls are inside the mobile menu.
  const menu=page.getByTestId('nav-toggle');await expect(menu).toBeVisible();
  if(await menu.getAttribute('aria-expanded')!=='true')await menu.click();
@@ -227,7 +236,9 @@ test('Nutrimouse connects measured pairs, frozen fit and held-out report',async(
  await page.getByTestId('language-toggle').getByRole('button',{name:'FR',exact:true}).click();
  await expect(page.locator('html')).toHaveAttribute('lang','fr');
  await expect(page.getByTestId('nutri-stage')).toHaveText('Rapport scientifique');
- await page.reload();await page.getByRole('button',{name:'Étude Nutrimouse complète'}).click();await expect(page.getByTestId('nutri-stage')).toHaveText('Rapport scientifique');
+ await page.reload();await page.getByRole('button',{name:'Étude Nutrimouse complète'}).click();await expect(page.getByTestId('nutri-stage')).toHaveText('Rapport scientifique');await expect(page.getByTestId('nutri-omit-report')).toContainText('inversion possible');await expect(page.getByTestId('nutri-omit-report')).toContainText('Première interprétation : validation indépendante');
+ if(await menu.getAttribute('aria-expanded')!=='true')await menu.click();
+ await page.getByTestId('language-toggle').getByRole('button',{name:'EN',exact:true}).click();await expect(page.getByTestId('nutri-omit-report')).toContainText('reversal possible');
 });
 
 /** @type {[number, string, string][]} */
@@ -382,7 +393,16 @@ for(const [width,lang,theme] of airwayEvidenceConfigs){
    await losses.locator('.animal-record').first().locator('summary').click();
    await expect(losses.locator('.animal-record').first().locator('dd').first()).toBeVisible();
   }else await expect(losses.locator('tbody tr')).toHaveCount(10);
-  await capture('09b-individual-losses');await advance('report');
+  await capture('09b-individual-losses');await expect(next).toBeDisabled();await expect(c.getByTestId('nutri-omit-range')).toHaveCount(0);
+  await c.getByTestId('nutri-omit-reversal').click();await expect(next).toBeDisabled();await expect(c.getByTestId('nutri-omit-positive')).toHaveText('10/10');
+  await c.getByTestId('nutri-omit-select').selectOption('36');await expect(c.getByTestId('nutri-omit-selected')).toContainText(lang==='fr'?'0,141':'0.141');
+  await c.getByTestId('nutri-omit-select').selectOption('40');await expect(c.getByTestId('nutri-omit-selected')).toContainText(lang==='fr'?'0,01':'0.01');
+  await c.getByTestId('nutri-omission').locator('details summary').click();await expect(c.locator('[data-omit-row]')).toHaveCount(10);
+  await c.getByTestId('nutri-omission').screenshot({path:`test-results/nutrimouse-pilot/${width}-${lang}-${theme}-omission-wrong.png`,style:'[data-testid="site-header"] { visibility: hidden !important; }'});
+  await c.getByTestId('nutri-omit-stable').click();await c.getByTestId('nutri-omit-interpret-exclude').click();await expect(next).toBeDisabled();
+  await c.getByTestId('nutri-omit-interpret-local').click();await expect(next).toBeEnabled();
+  await c.getByTestId('nutri-omission').screenshot({path:`test-results/nutrimouse-pilot/${width}-${lang}-${theme}-omission-correct.png`,style:'[data-testid="site-header"] { visibility: hidden !important; }'});await capture('09c-omission');await advance('report');
+  await expect(c.getByTestId('nutri-omit-report')).toContainText(lang==='fr'?'exclusion après inspection':'exclusion after inspection');
   await c.locator('.report summary').click();await expect(c.locator('.report')).toContainText(lang==='fr'?'Rédigez d’abord':'Draft your conclusion first');
   await c.locator('textarea').fill(lang==='fr'?'La MAE augmente et la RMSE diminue. Il faut une cohorte indépendante.':'MAE increases, RMSE decreases. An independent cohort is needed.');
   await capture('10-report');await page.reload();
@@ -394,7 +414,7 @@ for(const [width,lang,theme] of airwayEvidenceConfigs){
 for(const [width,lang,theme] of airwayEvidenceConfigs){
  test(`Nutrimouse native multivariate replay ${width} ${lang} ${theme}`,async({page})=>{
   await page.setViewportSize({width,height:900});
-  await page.addInitScript(({theme})=>{localStorage.setItem('pk-theme',theme);localStorage.setItem('mo-nutrimouse-case-v2',JSON.stringify({step:5,hypothesis:'added',join:'id',split:'animal',prediction:'improve',conclusion:'MAE and RMSE disagree.'}));},{theme});
+  await page.addInitScript(({theme})=>{localStorage.setItem('pk-theme',theme);localStorage.setItem('mo-nutrimouse-case-v2',JSON.stringify({step:5,hypothesis:'added',join:'id',split:'animal',prediction:'improve',omitPrediction:'stable',omitFirst:'stable',omitInterpretation:'local',omitInterpretationFirst:'local',conclusion:'MAE and RMSE disagree.'}));},{theme});
   await page.goto('/multiomics/game/?lang='+lang+'&case=nutrimouse');
   await page.getByTestId('nutri-open-integration').click();
   const c=page.getByTestId('nutri-integration');

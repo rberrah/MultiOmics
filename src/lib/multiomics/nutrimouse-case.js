@@ -54,12 +54,17 @@ export function restoreNutri(raw){
  const paired=join==='id',split=x.split==='animal'?'animal':x.split==='all'?'all':'';
  const prediction=['improve','same','worse'].includes(String(x.prediction))?String(x.prediction):'';
  const conclusion=typeof x.conclusion==='string'?x.conclusion.slice(0,4000):'';
+ const omitPrediction=['stable','reversal'].includes(String(x.omitPrediction))?String(x.omitPrediction):'';
+ const omitFirst=['stable','reversal'].includes(String(x.omitFirst))?String(x.omitFirst):'';
+ const omitInterpretation=['local','external','exclude'].includes(String(x.omitInterpretation))?String(x.omitInterpretation):'';
+ const omitInterpretationFirst=['local','external','exclude'].includes(String(x.omitInterpretationFirst))?String(x.omitInterpretationFirst):'';
+ const omitInspectId=typeof x.omitInspectId==='number'&&Number.isInteger(x.omitInspectId)&&x.omitInspectId>=4&&x.omitInspectId<=40&&x.omitInspectId%4===0?x.omitInspectId:4;
  let step=typeof x.step==='number'&&Number.isInteger(x.step)?Math.max(0,Math.min(5,x.step)):0;
- if(!hypothesis)step=0;else if(!paired)step=Math.min(step,1);else if(split!=='animal')step=Math.min(step,2);else if(!prediction)step=Math.min(step,3);
- return {paired,join,split,step,hypothesis,prediction,conclusion};
+ if(!hypothesis)step=0;else if(!paired)step=Math.min(step,1);else if(split!=='animal')step=Math.min(step,2);else if(!prediction)step=Math.min(step,3);else if(omitPrediction!=='stable'||omitInterpretation!=='local')step=Math.min(step,4);
+ return {paired,join,split,step,hypothesis,prediction,conclusion,omitPrediction,omitFirst,omitInterpretation,omitInterpretationFirst,omitInspectId};
 }
 /** @param {ReturnType<typeof restoreNutri>} s */
-export function nutriNext(s){return s.step===0&&!s.hypothesis||s.step===1&&!s.paired||s.step===2&&s.split!=='animal'||s.step===3&&!s.prediction||s.step>=5?s:{...s,step:s.step+1}}
+export function nutriNext(s){return s.step===0&&!s.hypothesis||s.step===1&&!s.paired||s.step===2&&s.split!=='animal'||s.step===3&&!s.prediction||s.step===4&&(s.omitPrediction!=='stable'||s.omitInterpretation!=='local')||s.step>=5?s:{...s,step:s.step+1}}
  
 /** Explain why the two frozen, loss-matched comparisons can disagree.
  * For RMSE the plotted contributions are squared errors, whose average is MSE.
@@ -77,4 +82,32 @@ export function nutriLossBreakdown(rows,metric){
  const reference=mean(points.map(p=>p.reference)),model=mean(points.map(p=>p.model));
  const transform=(/** @type {number} */ x)=>metric==='rmse'?Math.sqrt(x):x;
  return {points,reference:transform(reference),model:transform(model),meanLossDelta:model-reference,delta:transform(model)-transform(reference),improved:points.filter(p=>p.delta<0).length,worse:points.filter(p=>p.delta>0).length,tied:points.filter(p=>p.delta===0).length,scale:Math.max(...points.map(p=>Math.abs(p.delta)),1e-12)};
+}
+
+/** Fixed-holdout deletion sensitivity. Remove exactly one evaluation row from the
+ * metric, not from training; never refit, retune, choose a preferred subset or call it a CI.
+ * @param {ReturnType<typeof fitNutrimouse>['test']} rows
+ */
+export function nutriOmitAudit(rows){
+ if(rows.length!==10||new Set(rows.map(p=>p.id)).size!==10)throw new Error('Expected ten unique holdout mice');
+ const loss=nutriLossBreakdown(rows,'mae'),full=loss.delta;
+ const points=loss.points.map(p=>({id:p.id,delta:mean(loss.points.filter(q=>q.id!==p.id).map(q=>q.delta))}));
+ return {full,points,minimum:Math.min(...points.map(p=>p.delta)),maximum:Math.max(...points.map(p=>p.delta)),positive:points.filter(p=>p.delta>0).length,negative:points.filter(p=>p.delta<0).length,zero:points.filter(p=>p.delta===0).length};
+}
+/** Invalidate later reasoning while retaining the genuine first choice if corrected.
+ * @param {ReturnType<typeof restoreNutri>} s
+ * @param {'prediction'|'interpretation'} kind
+ * @param {string} value
+ */
+export function chooseNutriOmission(s,kind,value){
+ if(s.step!==4)return s;
+ if(kind==='prediction'&&['stable','reversal'].includes(value)){
+  if(s.omitPrediction===value)return s;
+  return {...s,omitPrediction:value,omitFirst:s.omitFirst||value,omitInterpretation:'',conclusion:''};
+ }
+ if(kind==='interpretation'&&s.omitPrediction==='stable'&&['local','external','exclude'].includes(value)){
+  if(s.omitInterpretation===value)return s;
+  return {...s,omitInterpretation:value,omitInterpretationFirst:s.omitInterpretationFirst||value,conclusion:''};
+ }
+ return s;
 }
