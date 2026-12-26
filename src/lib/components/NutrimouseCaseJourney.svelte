@@ -1,4 +1,5 @@
 <script>
+ import NutrimouseDietTransfer from '#lib/components/NutrimouseDietTransfer.svelte';
  import {onMount,tick} from 'svelte';
  import NutrimouseIntegrationGame from '#lib/components/NutrimouseIntegrationGame.svelte';
  import {language} from '#lib/stores/language.js';
@@ -126,6 +127,7 @@
  <details><summary>{t('Comparer avec les éléments de référence','Compare with reference interpretation')}</summary>{#if !state.conclusion.trim()}<p>{t('Rédigez d’abord votre conclusion.','Draft your conclusion first.')}</p>{:else}<p>{result.primaryDelta<0?t('La régression réduit l’erreur sur ce test interne.','Regression reduces error on this internal holdout.'):t('La régression n’améliore pas l’erreur sur ce test interne.','Regression does not improve error on this internal holdout.')}</p>
  <p>{t('Comparée à la moyenne, OLS réduit la MAE et la RMSE dans ce jeu ; comparée à la médiane, elle augmente la MAE. Ce n’est pas une preuve de valeur prédictive additionnelle robuste.','Against the mean, OLS reduces MAE and RMSE in this dataset; against the median, it increases MAE. This is not evidence of robust added predictive value.')}</p>
  <p>{t('Cette différence descriptive ne démontre ni supériorité reproductible, ni causalité, ni utilité clinique. Le régime, le génotype et les autres variables ne sont pas modélisés. Aucun résultat de clairance ou d’exposition PK n’est disponible. Une validation dans une cohorte indépendante serait nécessaire.','This descriptive difference establishes neither reproducible superiority, causality nor clinical utility. Diet, genotype and other variables are not modeled. No PK clearance or exposure outcome is available. Independent-cohort validation would be needed.')}</p>{/if}</details></section>
+ <details><summary>{t("Exercice de transfert : régime inédit","Transfer exercise: unseen diet")}</summary><NutrimouseDietTransfer/></details>
  <button data-testid="nutri-open-integration" aria-expanded={showIntegration} disabled={!state.conclusion.trim()} onclick={()=>showIntegration=!showIntegration}>{showIntegration?t('Masquer l’investigation multivariée','Hide multivariate investigation'):t('Poursuivre : investigation DIABLO et MOFA2','Continue: DIABLO and MOFA2 investigation')}</button>
  {#if showIntegration&&state.conclusion.trim()}<NutrimouseIntegrationGame/>{/if}
  {/if}
