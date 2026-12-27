@@ -36,6 +36,15 @@
 <section class="exercise" id="airway-design-rank">
 <h2>{t('Airway : rang du plan','Airway: design rank')}</h2>
 <p>{t('Quatre lignées mesurées deux fois : huit observations. Choisissez le plan puis calculez 8 − rang(X).','Four cell lines measured twice: eight observations. Choose the design and calculate 8 − rank(X).')}</p>
+<figure class="paired-design">
+  <figcaption>{t('Plan observé : quatre paires Airway (8 échantillons). Schéma des métadonnées, sans valeurs d’expression simulées.','Observed design: four Airway pairs (8 samples). Metadata schematic, without simulated expression values.')}</figcaption>
+  <table><thead><tr><th scope="col">{t('Bloc','Block')}</th><th scope="col">{t('Sans dex.','Untreated')}</th><th scope="col">{t('Avec dex.','Treated')}</th></tr></thead><tbody>
+  {#each [1,2,3,4] as pair}
+    <tr><th scope="row">{t('Lignée','Line')} {pair}</th><td>1</td><td>1</td></tr>
+  {/each}
+  </tbody></table>
+  <p>{t('Chaque cellule = un échantillon ; les numéros de lignée sont des repères pédagogiques, pas les identifiants originaux. Source : métadonnées Airway, replay R du site.','Each cell = one sample; line numbers are teaching labels, not original identifiers. Source: Airway metadata, site R replay.')}</p>
+</figure>
 <fieldset><legend>{t('Plan','Design')}</legend>
 <label><input type="radio" bind:group={rankPlan} value="paired" onchange={()=>rankChecked=false}/> ~ subject_id + condition</label>
 <label><input type="radio" bind:group={rankPlan} value="unpaired" onchange={()=>rankChecked=false}/> ~ condition</label>
@@ -55,5 +64,6 @@
 <style>
   .native-exercises{border-top:1px solid var(--border-strong);padding:1.5rem 0;max-width:800px;scroll-margin-top:100px}
   .exercise{border-top:1px solid var(--border-strong);padding:1.5rem 0;max-width:800px}
+  .paired-design{margin:1rem 0;max-width:100%}.paired-design table{width:100%;border-collapse:collapse;table-layout:fixed}.paired-design th,.paired-design td{padding:.45rem;text-align:center;border:1px solid var(--border-strong);overflow-wrap:anywhere}
   summary{cursor:pointer;min-height:44px;display:list-item;padding:.6rem 0}
 </style>
