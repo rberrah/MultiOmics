@@ -18,7 +18,9 @@
     if (!rankFirst) rankFirst = rankPlan + ': ' + rankAnswer;
     rankChecked = true;
   }
-  $: rankCorrect = rankChecked && rankPlan === 'paired' && Number(rankAnswer) === 3;
+  $: expectedDf = rankPlan === 'paired' ? 3 : rankPlan === 'unpaired' ? 6 : 0;
+  $: numericCorrect = /^\d+$/.test(rankAnswer.trim()) && Number(rankAnswer) === expectedDf;
+  $: rankCorrect = rankChecked && rankPlan === 'paired' && numericCorrect;
 </script>
 <svelte:head><title>{t('Exercices — Omics Explain','Practice — Omics Explain')}</title></svelte:head>
 <a href={resolve('multiomics/')}>{t('Retour à Omics Explain','Back to Omics Explain')}</a>
@@ -54,6 +56,7 @@
 <button onclick={verifyRank} disabled={!rankPlan || !rankAnswer.trim()}>{t('Vérifier','Check')}</button>
 {#if rankChecked}
 <p role="status">{rankPlan==='unpaired'?t('Rang 2, six degrés résiduels : le bloc biologique est ignoré.','Rank 2, six residual degrees: biological blocking is ignored.'):rankPlan==='interaction'?t('Rang 8, zéro degré résiduel : modèle saturé.','Rank 8, zero residual degrees: saturated model.'):t('Intercept + trois indicatrices de lignée + traitement : rang 5, donc 8 − 5 = 3. Ce calcul ne constitue pas un test DESeq2.','Intercept + three cell-line indicators + treatment: rank 5, so 8 − 5 = 3. This calculation is not a DESeq2 test.')}</p>
+{#if !numericCorrect}<p>{t('Calcul à corriger : soustrayez le rang du plan choisi à huit observations.','Calculation to correct: subtract the rank of your chosen design from eight observations.')}</p>{:else}<p>{t('Calcul correct pour ce plan.','Calculation correct for this design.')}</p>{/if}
 {#if rankCorrect}<p>{t('Rapport : plan apparié, trois degrés résiduels. Premier choix :','Report: paired design, three residual degrees. First choice:')} {rankFirst}</p>{:else}<p>{t('Corrigez avant le rapport.','Correct before receiving the report.')}</p>{/if}
 {/if}
 <p><a href={resolve('multiomics/learn/')}>{t('Revoir les méthodes','Review methods')}</a></p>
