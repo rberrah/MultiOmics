@@ -54,3 +54,20 @@ for(const [hypothesis,wrongChoice,correctChoice] of [['drug','mixed','all-positi
 console.log('Airway QC choice, wrong/correct recovery, legacy invalidation and three hypothesis gates passed');
 
 import './test_airway_interaction.mjs';
+
+import {airwayDesign,rankOfDesign,parseResidualDf,restoreDesignAttempt} from '../src/lib/multiomics/airway-design.js';
+for(const [plan,rank,df] of [['unpaired',2,6],['paired',5,3],['interaction',8,0]]){
+ const x=airwayDesign(plan);assert.equal(x.rows.length,8);assert.equal(x.rank,rank);assert.equal(x.df,df);
+ assert.equal(x.columns.length,rank);assert.equal(x.rows.every(r=>r.cells.length===x.columns.length&&r.cells.every(v=>v===0||v===1)),true);
+ assert.equal(x.rows.filter(r=>r.treatment===1).length,4);
+}
+assert.deepEqual(airwayDesign('interaction').rows[7].cells,[1,0,0,1,1,0,0,1]);
+assert.equal(rankOfDesign([[1,1],[1,1]]),1);
+assert.equal(rankOfDesign([[0,1],[1,0]]),2);
+assert.throws(()=>airwayDesign('invalid'),RangeError);
+assert.equal(parseResidualDf('3'),3);assert.equal(parseResidualDf(' 0 '),0);
+for(const v of ['','3.5','9','-1','x','Infinity','1e0'])assert.equal(parseResidualDf(v),null);
+assert.deepEqual(restoreDesignAttempt({plan:'interaction',df:0}),{plan:'interaction',df:0});
+assert.equal(restoreDesignAttempt({plan:'invalid',df:3}),null);
+assert.equal(restoreDesignAttempt({plan:'paired',df:'3'}),null);
+console.log('Airway exact design rank, df, metadata rows and attempt guards passed');
