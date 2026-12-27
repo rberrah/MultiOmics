@@ -1,4 +1,5 @@
 <script>
+  import { onMount } from 'svelte';
   import TransversalInterpretation from '#lib/components/shared/TransversalInterpretation.svelte';
   import GuidedOmicsQuestions from '#lib/components/GuidedOmicsQuestions.svelte';
   import { resolve } from '$app/paths';
@@ -13,6 +14,28 @@
   let rankAnswer = '';
   let rankFirst = '';
   let rankChecked = false;
+  let rankReady = false;
+  const rankKey = 'omics-airway-rank-v1';
+  onMount(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(rankKey) || 'null');
+      if (saved && ['', 'paired', 'unpaired', 'interaction'].includes(saved.plan) && typeof saved.answer === 'string' && typeof saved.first === 'string') {
+        rankPlan = saved.plan;
+        rankAnswer = saved.answer;
+        rankFirst = saved.first;
+        rankChecked = saved.checked === true && !!rankPlan && !!rankAnswer.trim();
+      }
+    } catch { /* Storage unavailable or invalid: start fresh. */ }
+    rankReady = true;
+  });
+  function persistRank(/** @type {boolean} */ ready, /** @type {string} */ plan, /** @type {string} */ answer, /** @type {string} */ first, /** @type {boolean} */ checked) {
+    if (!ready) return;
+    try { localStorage.setItem(rankKey, JSON.stringify({plan, answer, first, checked})); } catch { /* Exercise remains usable without storage. */ }
+  }
+  $: persistRank(rankReady, rankPlan, rankAnswer, rankFirst, rankChecked);
+  function resetRank() {
+    rankPlan = ''; rankAnswer = ''; rankFirst = ''; rankChecked = false;
+  }
   function verifyRank() {
     if (!rankPlan || !rankAnswer.trim()) return;
     if (!rankFirst) rankFirst = rankPlan + ': ' + rankAnswer;
@@ -54,6 +77,7 @@
 </fieldset>
 <label>{t('Degrés résiduels','Residual degrees of freedom')} <input type="text" inputmode="numeric" bind:value={rankAnswer} oninput={()=>rankChecked=false}/></label>
 <button onclick={verifyRank} disabled={!rankPlan || !rankAnswer.trim()}>{t('Vérifier','Check')}</button>
+<button onclick={resetRank}>{t('Recommencer','Reset')}</button>
 {#if rankChecked}
 <p role="status">{rankPlan==='unpaired'?t('Rang 2, six degrés résiduels : le bloc biologique est ignoré.','Rank 2, six residual degrees: biological blocking is ignored.'):rankPlan==='interaction'?t('Rang 8, zéro degré résiduel : modèle saturé.','Rank 8, zero residual degrees: saturated model.'):t('Intercept + trois indicatrices de lignée + traitement : rang 5, donc 8 − 5 = 3. Ce calcul ne constitue pas un test DESeq2.','Intercept + three cell-line indicators + treatment: rank 5, so 8 − 5 = 3. This calculation is not a DESeq2 test.')}</p>
 {#if !numericCorrect}<p>{t('Calcul à corriger : soustrayez le rang du plan choisi à huit observations.','Calculation to correct: subtract the rank of your chosen design from eight observations.')}</p>{:else}<p>{t('Calcul correct pour ce plan.','Calculation correct for this design.')}</p>{/if}
