@@ -497,3 +497,27 @@ for(const lang of ['fr','en'])test('Airway QC context follows the selected hypot
   await expect(next).toBeDisabled();
  }
 });
+
+for(const [width,lang,theme] of airwayEvidenceConfigs){
+ test(`Airway matrix practice ${width} ${lang} ${theme}`,async({page})=>{
+  await page.setViewportSize({width,height:900});
+  await page.addInitScript(theme=>localStorage.setItem('pk-theme',theme),theme);
+  await page.goto('/multiomics/practice/?lang='+lang);
+  const c=page.locator('#airway-design-rank'), answer=c.getByTestId('airway-rank-answer'), check=c.getByTestId('airway-rank-check'), matrix=c.getByTestId('airway-rank-matrix');
+  await c.locator('input[value="interaction"]').check();
+  await answer.fill('x');await check.click();await expect(c.getByTestId('airway-rank-invalid')).toBeVisible();await expect(matrix).toHaveCount(0);
+  await answer.fill('0');await check.click();await expect(matrix).toHaveAttribute('data-rank','8');await expect(matrix).toHaveAttribute('data-df','0');
+  await expect(matrix.locator('tbody tr')).toHaveCount(8);await expect(matrix.locator('tbody tr').last().locator('td')).toHaveText(['1','0','0','1','1','0','0','1']);
+  await expect(c.getByTestId('airway-rank-report')).toHaveCount(0);
+  expect(await matrix.evaluate(el=>el.scrollWidth-el.clientWidth)).toBeLessThanOrEqual(1);
+  await matrix.screenshot({path:`test-results/airway-pilot/${width}-${lang}-${theme}-practice-matrix-interaction.png`,style:'[data-testid="site-header"] { visibility: hidden !important; }'});
+  await c.locator('input[value="unpaired"]').check();await answer.fill('6');await check.click();await expect(matrix).toHaveAttribute('data-df','6');
+  await c.locator('input[value="paired"]').check();await answer.fill('5');await check.click();await expect(c.getByTestId('airway-rank-report')).toHaveCount(0);await expect(matrix).toHaveAttribute('data-rank','5');
+  await answer.fill('3');await check.click();await expect(c.getByTestId('airway-rank-report')).toContainText('~ subject_id * condition, df = 0');await expect(c.getByTestId('airway-rank-report')).toContainText('~ subject_id + condition, df = 3');
+  await matrix.screenshot({path:`test-results/airway-pilot/${width}-${lang}-${theme}-practice-matrix-paired.png`,style:'[data-testid="site-header"] { visibility: hidden !important; }'});
+  await page.reload();await expect(c.getByTestId('airway-rank-report')).toContainText('~ subject_id * condition, df = 0');
+  await page.goto('/multiomics/practice/?lang='+(lang==='fr'?'en':'fr'));await expect(c.getByTestId('airway-rank-report')).toContainText('~ subject_id * condition, df = 0');
+  await c.getByTestId('airway-rank-reset').click();await expect(matrix).toHaveCount(0);await expect(c.getByTestId('airway-rank-report')).toHaveCount(0);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(2);
+ });
+}

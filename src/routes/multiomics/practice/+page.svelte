@@ -3,12 +3,43 @@
   import GuidedOmicsQuestions from '#lib/components/GuidedOmicsQuestions.svelte';
   import { resolve } from '$app/paths';
   import { language } from '#lib/stores/language.js';
+  import { onMount } from 'svelte';
+  import { airwayDesign, isAirwayPlan, parseResidualDf, restoreDesignAttempt } from '#lib/multiomics/airway-design.js';
   $: t = $language === 'en' ? (/** @type {string} */ fr, /** @type {string} */ en) => en : (/** @type {string} */ fr, /** @type {string} */ en) => fr;
   const exercises = [
     { level:['Débutant','Beginner'], title:['Unité biologique','Biological unit'], prompt:['Airway comporte quatre lignées cellulaires, mesurées chacune sans puis avec dexaméthasone. Combien d’unités biologiques indépendantes pour la comparaison appariée ?','Airway contains four cell lines, each measured untreated and with dexamethasone. How many independent biological units are available for the paired comparison?'], solution:['Quatre, et non huit. Les huit mesures forment quatre paires ; la lignée est le bloc biologique.','Four, not eight. The eight assays form four pairs; cell line is the biological block.'] },
     { level:['Intermédiaire','Intermediate'], title:['Amplitude d’effet','Effect size'], prompt:['Exemple simulé : un gène a une expression moyenne normalisée de 20 dans le contrôle et 80 sous traitement. Calculez le log2 du rapport des moyennes (traitement / contrôle).','Simulated example: a gene has mean normalized expression of 20 in control and 80 under treatment. Calculate the log2 ratio of means (treatment / control).'], solution:['log2(80/20) = 2. Cela représente un rapport de quatre, pas une preuve de significativité ni une estimation DESeq2 ajustée.','log2(80/20) = 2. This is a four-fold ratio, not evidence of significance or an adjusted DESeq2 estimate.'] },
     { level:['Avancé','Advanced'], title:['Validation multi-omique','Multi-omics validation'], prompt:['Nutrimouse contient 40 animaux avec deux couches mesurées par animal. Pour un test sur 10 animaux, combien restent pour apprendre la normalisation et sélectionner les variables ? Où placer les deux couches d’un même animal ?','Nutrimouse has 40 animals with two measured layers per animal. With 10 held-out animals, how many remain for fitting scaling and feature selection? Where should both layers of one animal go?'], solution:['30 animaux d’apprentissage. Les deux couches de chaque animal restent dans le même ensemble. Les 10 animaux de test ne participent ni à la sélection ni au prétraitement appris.','30 training animals. Both layers from each animal stay in the same split. The 10 test animals do not contribute to selection or learned preprocessing.'] }
   ];
+  let rankPlan = '';
+  let rankAnswer = '';
+  /** @type {{plan:string,df:number}|null} */
+  let rankFirst = null;
+  let rankChecked = false;
+  let ready = false;
+  const rankKey='airway-design-practice-v1';
+  onMount(()=>{
+    try {
+      const v=JSON.parse(localStorage.getItem(rankKey)||'null');
+      if(v&&isAirwayPlan(v.plan)&&typeof v.answer==='string'&&v.answer.length<=3){
+        rankPlan=v.plan;rankAnswer=v.answer;rankFirst=restoreDesignAttempt(v.first);
+        rankChecked=v.checked===true&&(parseResidualDf(v.answer)===null||rankFirst!==null);
+      }
+    } catch {}
+    ready=true;
+  });
+  $: if(ready){try{localStorage.setItem(rankKey,JSON.stringify({plan:rankPlan,answer:rankAnswer,first:rankFirst,checked:rankChecked}));}catch{}}
+  $: design = rankPlan&&isAirwayPlan(rankPlan)?airwayDesign(rankPlan):null;
+  $: answer = parseResidualDf(rankAnswer);
+  $: rankCorrect = rankChecked && rankPlan === 'paired' && design!==null && answer === design.df;
+  function verifyRank() {
+    if (!design || answer===null) {rankChecked=true;return;}
+    if (!rankFirst) rankFirst = {plan:rankPlan,df:answer};
+    rankChecked = true;
+  }
+  function resetRank(){rankPlan='';rankAnswer='';rankFirst=null;rankChecked=false;}
+  /** @param {string} plan */
+  function planLabel(plan){return plan==='paired'?'~ subject_id + condition':plan==='unpaired'?'~ condition':'~ subject_id * condition';}
 </script>
 <svelte:head><title>{t('Exercices — Omics Explain','Practice — Omics Explain')}</title></svelte:head>
 <a href={resolve('multiomics/')}>{t('Retour à Omics Explain','Back to Omics Explain')}</a>
@@ -23,11 +54,59 @@
   </section>
 {/each}
 <section id="native-interpretation" class="native-exercises"><h2>{t('Interpréter des résultats natifs Nutrimouse','Interpret native Nutrimouse results')}</h2><p>{t('Rédigez une conclusion avant d’ouvrir les corrections.','Write a conclusion before revealing the worked answers.')}</p><h3>{t('Valeur ajoutée','Added value')}</h3><p>{t('DIABLO, ARN seul et lipides seuls : BER = 5 % sur les mêmes deux séparations. La BER après rupture d’appariement est 10 %. Distinguez performance, valeur ajoutée et validité de l’appariement.','DIABLO, RNA only and lipids only: BER = 5% on the same two splits. BER after broken pairing is 10%. Distinguish performance, added value and pairing validity.')}</p><details><summary>{t('Correction argumentée','Worked interpretation')}</summary><p>{t('La performance est bonne sur ces séparations internes, mais ΔBER = 0 par rapport aux modèles mono-omiques. La hausse après rupture ne prouve pas une synergie : les répétitions réutilisent des animaux et un contrôle négatif ne remplace pas une validation externe.','Performance is good on these internal splits, but ΔBER = 0 against either single-omic model. The increase after broken pairing does not prove synergy: splits reuse mice and a negative control does not replace external validation.')}</p></details><h3>{t('Facteur et preuve biologique','Factor and biological evidence')}</h3><p>{t('MOFA2 : R² partiel maximal génotype = 0,5313 avec appariement et 0,5568 après rupture ; régime = 0,6846 et 0,5032. Que pouvez-vous affirmer ?','MOFA2: maximum partial R² for genotype = 0.5313 with pairing and 0.5568 after breaking it; diet = 0.6846 and 0.5032. What can you conclude?')}</p><details><summary>{t('Correction argumentée','Worked interpretation')}</summary><p>{t('Il existe des associations post-ajustement dans les deux scénarios. Leur persistance malgré un appariement invalide empêche de conclure à une synergie. Il ne s’agit pas du R² de reconstruction des matrices. Vérifier les identifiants, les méthodes de prétraitement et les comparateurs mono-omiques.','Post-fit associations exist in both scenarios. Persistence despite invalid pairing prevents a synergy conclusion. These are not matrix reconstruction R² values. Check identifiers, preprocessing and single-omic comparators.')}</p></details><p><a href={resolve('multiomics/learn/')+'?lang='+$language+'#nutrimouse-native-evidence'}>{t('Revoir les résultats et leurs sources','Review results and sources')}</a></p></section>
+<section class="exercise" id="airway-design-rank">
+<h2>{t('Airway : rang du plan','Airway: design rank')}</h2>
+<p>{t('Quatre lignées mesurées deux fois : huit observations. Choisissez le plan puis calculez 8 − rang(X).','Four cell lines measured twice: eight observations. Choose the design and calculate 8 − rank(X).')}</p>
+<figure class="paired-design">
+  <figcaption>{t('Plan observé : quatre paires Airway (8 échantillons). Schéma des métadonnées, sans valeurs d’expression simulées.','Observed design: four Airway pairs (8 samples). Metadata schematic, without simulated expression values.')}</figcaption>
+  <table><thead><tr><th scope="col">{t('Bloc','Block')}</th><th scope="col">{t('Sans dex.','Untreated')}</th><th scope="col">{t('Avec dex.','Treated')}</th></tr></thead><tbody>
+  {#each [1,2,3,4] as pair}
+    <tr><th scope="row">{t('Lignée','Line')} {pair}</th><td>1</td><td>1</td></tr>
+  {/each}
+  </tbody></table>
+  <p>{t('Chaque cellule = un échantillon ; les numéros de lignée sont des repères pédagogiques, pas les identifiants originaux. Source : métadonnées Airway, replay R du site.','Each cell = one sample; line numbers are teaching labels, not original identifiers. Source: Airway metadata, site R replay.')}</p>
+</figure>
+<fieldset disabled={!ready}><legend>{t('Plan','Design')}</legend>
+<label><input type="radio" bind:group={rankPlan} value="paired" onchange={()=>rankChecked=false}/> ~ subject_id + condition</label>
+<label><input type="radio" bind:group={rankPlan} value="unpaired" onchange={()=>rankChecked=false}/> ~ condition</label>
+<label><input type="radio" bind:group={rankPlan} value="interaction" onchange={()=>rankChecked=false}/> ~ subject_id * condition</label>
+</fieldset>
+<label>{t('Degrés résiduels','Residual degrees of freedom')} <input data-testid="airway-rank-answer" type="text" inputmode="numeric" maxlength="3" disabled={!ready} bind:value={rankAnswer} oninput={()=>rankChecked=false}/></label>
+<button data-testid="airway-rank-check" onclick={verifyRank} disabled={!ready||!rankPlan||!rankAnswer.trim()}>{t('Vérifier','Check')}</button>
+{#if rankChecked && design}
+ {#if answer===null}
+  <p role="status" data-testid="airway-rank-invalid">{t('Saisissez un entier de 0 à 8 avant de révéler le calcul.','Enter an integer from 0 to 8 before revealing the calculation.')}</p>
+ {:else}
+  <figure class="rank-design" data-testid="airway-rank-matrix" data-rank={design.rank} data-df={design.df}>
+    <figcaption>{t('Matrice de design X calculée pour votre modèle','Design matrix X computed for your model')}</figcaption>
+    <p>{t('Chaque ligne est un échantillon ; chaque 1 indique une colonne active. − / + : sans / avec traitement.','Each row is one sample; each 1 denotes an active column. − / +: untreated / treated.')}</p>
+    <table><thead><tr><th scope="col">{t('Éch.','Sample')}</th>{#each design.columns as col}<th scope="col">{col}</th>{/each}</tr></thead><tbody>
+    {#each design.rows as row}
+      <tr><th scope="row">L{row.line}{row.treatment?'+':'−'}</th>{#each row.cells as value}<td class:active={value===1}>{value}</td>{/each}</tr>
+    {/each}
+    </tbody></table>
+    <p class="rank-legend">{t('I : intercept · D : traitement · 2/3/4 : indicatrices des lignées 2/3/4 (réf. : lignée 1) · 2D/3D/4D : interaction avec D, si présentes.','I: intercept · D: treatment · 2/3/4: cell-line indicators (reference: line 1) · 2D/3D/4D: interaction with D, when present.')}</p>
+    <div class="rank-equation" aria-label={t('Calcul des degrés résiduels','Residual degrees calculation')}>
+      <div><strong>{design.rows.length}</strong><span>{t('Observations','Observations')}</span></div><b>−</b>
+      <div><strong>{design.rank}</strong><span>{t('Rang de X','Rank of X')}</span></div><b>=</b>
+      <div><strong>{design.df}</strong><span>{t('Degrés résiduels','Residual df')}</span></div>
+    </div>
+    <p>{t('Le rang est calculé par élimination sur la matrice binaire. Les degrés résiduels ne sont pas un test DESeq2 ni des degrés de liberté d’une loi de Student pour ces données de comptage.','Rank is computed by elimination on the binary matrix. Residual df here are not a DESeq2 test or Student-t degrees of freedom for count data.')}</p>
+  </figure>
+  <p role="status" data-testid="airway-rank-feedback">{answer===design.df?t('Calcul correct pour ce modèle.','Correct calculation for this model.'):t('Calcul à corriger : utilisez les huit observations moins le rang affiché, pas simplement le nombre de variables nommées.','Revise the calculation: subtract the displayed rank from eight observations, not merely the number of named variables.')} {rankPlan==='unpaired'?t('Le bloc biologique est ignoré : les différences entre lignées ne sont pas contrôlées dans ce modèle.','Biological blocking is ignored: differences between cell lines are not controlled in this model.'):rankPlan==='interaction'?t('Le modèle est saturé : un paramètre par observation, aucune information résiduelle pour estimer la variabilité.','The model is saturated: one parameter per observation, no residual information to estimate variability.'):t('L’effet commun de condition est estimé en tenant compte des différences entre lignées.','The common condition effect is estimated while accounting for differences between cell lines.')}</p>
+  {#if rankCorrect && rankFirst}<p data-testid="airway-rank-report">{t('Rapport : plan apparié, trois degrés résiduels. Premier choix :','Report: paired design, three residual degrees. First choice:')} {planLabel(rankFirst.plan)}, df = {rankFirst.df} · {t('Choix final :','Final choice:')} {planLabel(rankPlan)}, df = {answer}.</p>{:else}<p>{t('Corrigez le modèle et le calcul avant le rapport.','Correct the model and calculation before receiving the report.')}</p>{/if}
+ {/if}
+{/if}
+<button type="button" data-testid="airway-rank-reset" onclick={resetRank} disabled={!ready}>{t('Réinitialiser','Reset')}</button>
+<p><a href={resolve('multiomics/learn/')}>{t('Revoir les méthodes','Review methods')}</a></p>
+</section>
 <GuidedOmicsQuestions/>
 <TransversalInterpretation lang={$language} />
 <p><a href={resolve('multiomics/learn/')}>{t('Revoir le cours','Review the course')}</a> · <a href={resolve('multiomics/game/')}>{t('Jouer à Mo Game','Play Mo Game')}</a> · <a href={resolve('multiomics/tool/')}>{t('Ouvrir l’outil','Open the tool')}</a></p>
 <style>
   .native-exercises{border-top:1px solid var(--border-strong);padding:1.5rem 0;max-width:800px;scroll-margin-top:100px}
   .exercise{border-top:1px solid var(--border-strong);padding:1.5rem 0;max-width:800px}
+  .paired-design{margin:1rem 0;max-width:100%}.paired-design table{width:100%;border-collapse:collapse;table-layout:fixed}.paired-design th,.paired-design td{padding:.45rem;text-align:center;border:1px solid var(--border-strong);overflow-wrap:anywhere}
+  .rank-design{margin:1rem 0;max-width:100%;min-width:0}.rank-design table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:clamp(.72rem,2.4vw,.95rem)}.rank-design th,.rank-design td{padding:.2rem .08rem;text-align:center;border:1px solid var(--border-strong);font-variant-numeric:tabular-nums}.rank-design th:first-child{width:3.1rem}.rank-design td.active{background:#0e7490;color:#fff;font-weight:700}.rank-legend{font-size:.88rem}.rank-equation{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:.25rem;align-items:center;text-align:center;margin:1rem 0}.rank-equation div{min-width:0;border:1px solid var(--border-strong);border-radius:.3rem;padding:.3rem .1rem}.rank-equation strong,.rank-equation span{display:block}.rank-equation strong{font-size:1.35rem}.rank-equation span{font-size:.75rem;overflow-wrap:break-word}
   summary{cursor:pointer;min-height:44px;display:list-item;padding:.6rem 0}
 </style>
