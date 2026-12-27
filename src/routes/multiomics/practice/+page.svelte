@@ -3,6 +3,8 @@
   import GuidedOmicsQuestions from '#lib/components/GuidedOmicsQuestions.svelte';
   import { resolve } from '$app/paths';
   import { language } from '#lib/stores/language.js';
+  import { onMount } from 'svelte';
+  import { airwayDesign, isAirwayPlan, parseResidualDf, restoreDesignAttempt } from '#lib/multiomics/airway-design.js';
   $: t = $language === 'en' ? (/** @type {string} */ fr, /** @type {string} */ en) => en : (/** @type {string} */ fr, /** @type {string} */ en) => fr;
   const exercises = [
     { level:['Débutant','Beginner'], title:['Unité biologique','Biological unit'], prompt:['Airway comporte quatre lignées cellulaires, mesurées chacune sans puis avec dexaméthasone. Combien d’unités biologiques indépendantes pour la comparaison appariée ?','Airway contains four cell lines, each measured untreated and with dexamethasone. How many independent biological units are available for the paired comparison?'], solution:['Quatre, et non huit. Les huit mesures forment quatre paires ; la lignée est le bloc biologique.','Four, not eight. The eight assays form four pairs; cell line is the biological block.'] },
@@ -11,14 +13,33 @@
   ];
   let rankPlan = '';
   let rankAnswer = '';
-  let rankFirst = '';
+  /** @type {{plan:string,df:number}|null} */
+  let rankFirst = null;
   let rankChecked = false;
+  let ready = false;
+  const rankKey='airway-design-practice-v1';
+  onMount(()=>{
+    try {
+      const v=JSON.parse(localStorage.getItem(rankKey)||'null');
+      if(v&&isAirwayPlan(v.plan)&&typeof v.answer==='string'&&v.answer.length<=3){
+        rankPlan=v.plan;rankAnswer=v.answer;rankFirst=restoreDesignAttempt(v.first);
+        rankChecked=v.checked===true&&(parseResidualDf(v.answer)===null||rankFirst!==null);
+      }
+    } catch {}
+    ready=true;
+  });
+  $: if(ready){try{localStorage.setItem(rankKey,JSON.stringify({plan:rankPlan,answer:rankAnswer,first:rankFirst,checked:rankChecked}));}catch{}}
+  $: design = rankPlan&&isAirwayPlan(rankPlan)?airwayDesign(rankPlan):null;
+  $: answer = parseResidualDf(rankAnswer);
+  $: rankCorrect = rankChecked && rankPlan === 'paired' && design!==null && answer === design.df;
   function verifyRank() {
-    if (!rankPlan || !rankAnswer.trim()) return;
-    if (!rankFirst) rankFirst = rankPlan + ': ' + rankAnswer;
+    if (!design || answer===null) {rankChecked=true;return;}
+    if (!rankFirst) rankFirst = {plan:rankPlan,df:answer};
     rankChecked = true;
   }
-  $: rankCorrect = rankChecked && rankPlan === 'paired' && Number(rankAnswer) === 3;
+  function resetRank(){rankPlan='';rankAnswer='';rankFirst=null;rankChecked=false;}
+  /** @param {string} plan */
+  function planLabel(plan){return plan==='paired'?'~ subject_id + condition':plan==='unpaired'?'~ condition':'~ subject_id * condition';}
 </script>
 <svelte:head><title>{t('Exercices — Omics Explain','Practice — Omics Explain')}</title></svelte:head>
 <a href={resolve('multiomics/')}>{t('Retour à Omics Explain','Back to Omics Explain')}</a>
@@ -45,17 +66,38 @@
   </tbody></table>
   <p>{t('Chaque cellule = un échantillon ; les numéros de lignée sont des repères pédagogiques, pas les identifiants originaux. Source : métadonnées Airway, replay R du site.','Each cell = one sample; line numbers are teaching labels, not original identifiers. Source: Airway metadata, site R replay.')}</p>
 </figure>
-<fieldset><legend>{t('Plan','Design')}</legend>
+<fieldset disabled={!ready}><legend>{t('Plan','Design')}</legend>
 <label><input type="radio" bind:group={rankPlan} value="paired" onchange={()=>rankChecked=false}/> ~ subject_id + condition</label>
 <label><input type="radio" bind:group={rankPlan} value="unpaired" onchange={()=>rankChecked=false}/> ~ condition</label>
 <label><input type="radio" bind:group={rankPlan} value="interaction" onchange={()=>rankChecked=false}/> ~ subject_id * condition</label>
 </fieldset>
-<label>{t('Degrés résiduels','Residual degrees of freedom')} <input type="text" inputmode="numeric" bind:value={rankAnswer} oninput={()=>rankChecked=false}/></label>
-<button onclick={verifyRank} disabled={!rankPlan || !rankAnswer.trim()}>{t('Vérifier','Check')}</button>
-{#if rankChecked}
-<p role="status">{rankPlan==='unpaired'?t('Rang 2, six degrés résiduels : le bloc biologique est ignoré.','Rank 2, six residual degrees: biological blocking is ignored.'):rankPlan==='interaction'?t('Rang 8, zéro degré résiduel : modèle saturé.','Rank 8, zero residual degrees: saturated model.'):t('Intercept + trois indicatrices de lignée + traitement : rang 5, donc 8 − 5 = 3. Ce calcul ne constitue pas un test DESeq2.','Intercept + three cell-line indicators + treatment: rank 5, so 8 − 5 = 3. This calculation is not a DESeq2 test.')}</p>
-{#if rankCorrect}<p>{t('Rapport : plan apparié, trois degrés résiduels. Premier choix :','Report: paired design, three residual degrees. First choice:')} {rankFirst}</p>{:else}<p>{t('Corrigez avant le rapport.','Correct before receiving the report.')}</p>{/if}
+<label>{t('Degrés résiduels','Residual degrees of freedom')} <input data-testid="airway-rank-answer" type="text" inputmode="numeric" maxlength="3" disabled={!ready} bind:value={rankAnswer} oninput={()=>rankChecked=false}/></label>
+<button data-testid="airway-rank-check" onclick={verifyRank} disabled={!ready||!rankPlan||!rankAnswer.trim()}>{t('Vérifier','Check')}</button>
+{#if rankChecked && design}
+ {#if answer===null}
+  <p role="status" data-testid="airway-rank-invalid">{t('Saisissez un entier de 0 à 8 avant de révéler le calcul.','Enter an integer from 0 to 8 before revealing the calculation.')}</p>
+ {:else}
+  <figure class="rank-design" data-testid="airway-rank-matrix" data-rank={design.rank} data-df={design.df}>
+    <figcaption>{t('Matrice de design X calculée pour votre modèle','Design matrix X computed for your model')}</figcaption>
+    <p>{t('Chaque ligne est un échantillon ; chaque 1 indique une colonne active. − / + : sans / avec traitement.','Each row is one sample; each 1 denotes an active column. − / +: untreated / treated.')}</p>
+    <table><thead><tr><th scope="col">{t('Éch.','Sample')}</th>{#each design.columns as col}<th scope="col">{col}</th>{/each}</tr></thead><tbody>
+    {#each design.rows as row}
+      <tr><th scope="row">L{row.line}{row.treatment?'+':'−'}</th>{#each row.cells as value}<td class:active={value===1}>{value}</td>{/each}</tr>
+    {/each}
+    </tbody></table>
+    <p class="rank-legend">{t('I : intercept · D : traitement · 2/3/4 : indicatrices des lignées 2/3/4 (réf. : lignée 1) · 2D/3D/4D : interaction avec D, si présentes.','I: intercept · D: treatment · 2/3/4: cell-line indicators (reference: line 1) · 2D/3D/4D: interaction with D, when present.')}</p>
+    <div class="rank-equation" aria-label={t('Calcul des degrés résiduels','Residual degrees calculation')}>
+      <div><strong>{design.rows.length}</strong><span>{t('Observations','Observations')}</span></div><b>−</b>
+      <div><strong>{design.rank}</strong><span>{t('Rang de X','Rank of X')}</span></div><b>=</b>
+      <div><strong>{design.df}</strong><span>{t('Degrés résiduels','Residual df')}</span></div>
+    </div>
+    <p>{t('Le rang est calculé par élimination sur la matrice binaire. Les degrés résiduels ne sont pas un test DESeq2 ni des degrés de liberté d’une loi de Student pour ces données de comptage.','Rank is computed by elimination on the binary matrix. Residual df here are not a DESeq2 test or Student-t degrees of freedom for count data.')}</p>
+  </figure>
+  <p role="status" data-testid="airway-rank-feedback">{answer===design.df?t('Calcul correct pour ce modèle.','Correct calculation for this model.'):t('Calcul à corriger : utilisez les huit observations moins le rang affiché, pas simplement le nombre de variables nommées.','Revise the calculation: subtract the displayed rank from eight observations, not merely the number of named variables.')} {rankPlan==='unpaired'?t('Le bloc biologique est ignoré : les différences entre lignées ne sont pas contrôlées dans ce modèle.','Biological blocking is ignored: differences between cell lines are not controlled in this model.'):rankPlan==='interaction'?t('Le modèle est saturé : un paramètre par observation, aucune information résiduelle pour estimer la variabilité.','The model is saturated: one parameter per observation, no residual information to estimate variability.'):t('L’effet commun de condition est estimé en tenant compte des différences entre lignées.','The common condition effect is estimated while accounting for differences between cell lines.')}</p>
+  {#if rankCorrect && rankFirst}<p data-testid="airway-rank-report">{t('Rapport : plan apparié, trois degrés résiduels. Premier choix :','Report: paired design, three residual degrees. First choice:')} {planLabel(rankFirst.plan)}, df = {rankFirst.df} · {t('Choix final :','Final choice:')} {planLabel(rankPlan)}, df = {answer}.</p>{:else}<p>{t('Corrigez le modèle et le calcul avant le rapport.','Correct the model and calculation before receiving the report.')}</p>{/if}
+ {/if}
 {/if}
+<button type="button" data-testid="airway-rank-reset" onclick={resetRank} disabled={!ready}>{t('Réinitialiser','Reset')}</button>
 <p><a href={resolve('multiomics/learn/')}>{t('Revoir les méthodes','Review methods')}</a></p>
 </section>
 <GuidedOmicsQuestions/>
@@ -65,5 +107,6 @@
   .native-exercises{border-top:1px solid var(--border-strong);padding:1.5rem 0;max-width:800px;scroll-margin-top:100px}
   .exercise{border-top:1px solid var(--border-strong);padding:1.5rem 0;max-width:800px}
   .paired-design{margin:1rem 0;max-width:100%}.paired-design table{width:100%;border-collapse:collapse;table-layout:fixed}.paired-design th,.paired-design td{padding:.45rem;text-align:center;border:1px solid var(--border-strong);overflow-wrap:anywhere}
+  .rank-design{margin:1rem 0;max-width:100%;min-width:0}.rank-design table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:clamp(.72rem,2.4vw,.95rem)}.rank-design th,.rank-design td{padding:.2rem .08rem;text-align:center;border:1px solid var(--border-strong);font-variant-numeric:tabular-nums}.rank-design th:first-child{width:3.1rem}.rank-design td.active{background:#0e7490;color:#fff;font-weight:700}.rank-legend{font-size:.88rem}.rank-equation{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:.25rem;align-items:center;text-align:center;margin:1rem 0}.rank-equation div{min-width:0;border:1px solid var(--border-strong);border-radius:.3rem;padding:.3rem .1rem}.rank-equation strong,.rank-equation span{display:block}.rank-equation strong{font-size:1.35rem}.rank-equation span{font-size:.75rem;overflow-wrap:break-word}
   summary{cursor:pointer;min-height:44px;display:list-item;padding:.6rem 0}
 </style>
