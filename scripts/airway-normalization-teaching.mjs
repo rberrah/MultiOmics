@@ -14,3 +14,12 @@ export function normalizationScenario(index) {
   const result = compareCounts(counts,factors);
   return {counts,factors,...result, direction: result.normalizedDifference === 0 ? 'stable' : result.normalizedDifference < 0 ? 'lower' : 'higher'};
 }
+
+/** Record first prediction and current correction without overwriting the first attempt. */
+export function normalizationDecision(index, previous, choice) {
+  const scenario = normalizationScenario(index);
+  const choices = ['stable','lower','higher'];
+  if (!choices.includes(choice)) throw new RangeError('Invalid prediction');
+  if (previous != null && (previous.index !== index || !choices.includes(previous.first))) throw new RangeError('Invalid previous decision');
+  return {index, first: previous?.first ?? choice, current: choice, correct: choice === scenario.direction};
+}
