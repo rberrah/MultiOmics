@@ -219,3 +219,22 @@ for(const [width,lang,theme] of /** @type {const} */ ([[320,'fr','light'],[390,'
  expect(a.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))).toEqual([]);
  await reset.click();await expect(section.locator('figure')).toHaveCount(0);await expect(section.getByRole('status').last()).toContainText('0/3');
 });
+
+// Transfer the reasoning across the same three learning contexts without losing locale.
+for(const lang of ['fr','en'])test('Airway normalization contextual transfer '+lang,async({page},info)=>{
+ await page.setViewportSize({width:lang==='fr'?320:390,height:900});
+ await page.goto('/multiomics/game/?lang='+lang);
+ const gameLink=page.getByRole('link',{name:lang==='fr'?'Prédire puis vérifier la normalisation':'Predict and check normalization',exact:true});
+ await expect(gameLink).toHaveAttribute('href',new RegExp('\\?lang='+lang+'#airway-normalization$'));
+ await expect(gameLink.locator('..')).toContainText(lang==='fr'?'comptages fictifs':'fictional counts');
+ await gameLink.click();await expect(page.locator('#airway-normalization')).toBeVisible();await expect(page.locator('html')).toHaveAttribute('lang',lang);
+ const pair=page.getByRole('link',{name:lang==='fr'?'Vérifier le plan apparié et ses degrés de liberté':'Check the paired design and its degrees of freedom',exact:true});
+ await expect(pair).toHaveAttribute('href','#airway-design-rank');await pair.click();await expect(page).toHaveURL(/#airway-design-rank$/);await expect(page.locator('#airway-design-rank')).toBeVisible();
+ await page.goto('/multiomics/learn/?lang='+lang);
+ const lesson=page.locator('details.lesson').filter({has:page.getByText('DESeq2 / edgeR-QL',{exact:true})});
+ await lesson.locator('summary').click();
+ const courseLink=lesson.getByRole('link',{name:lang==='fr'?'Prédire et vérifier les comptages ajustés':'Predict and check adjusted counts',exact:true});
+ await expect(courseLink).toHaveAttribute('href',new RegExp('\\?lang='+lang+'#airway-normalization$'));await expect(lesson).toContainText(lang==='fr'?'sans ajustement DESeq2':'without fitting DESeq2');
+ await info.attach('normalization-course-link',{body:await lesson.screenshot({animations:'disabled'}),contentType:'image/png'});
+ await courseLink.click();await expect(page).toHaveURL(/#airway-normalization$/);await expect(page.locator('html')).toHaveAttribute('lang',lang);await expect(page.locator('#airway-normalization')).toBeVisible();
+});

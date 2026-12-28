@@ -161,6 +161,7 @@
 {/each}
 <p role="status">{t('Scénarios correctement résolus','Correctly resolved scenarios')}: {Object.values(normChoices).filter(d=>d.correct).length}/3</p>
 <button type="button" disabled={!normReady} onclick={resetNorm}>{t('Réinitialiser la normalisation','Reset normalization')}</button>
+<p>{t('Une fois les comptages ajustés, il reste à choisir un modèle qui respecte les quatre paires biologiques Airway. La normalisation ne remplace ni le blocage par lignée ni l’estimation de la dispersion.','After adjusting counts, a model must still respect the four Airway biological pairs. Normalization replaces neither cell-line blocking nor dispersion estimation.')} <a href="#airway-design-rank">{t('Vérifier le plan apparié et ses degrés de liberté','Check the paired design and its degrees of freedom')}</a></p>
 </section>
 <GuidedOmicsQuestions/>
 <TransversalInterpretation lang={$language} />

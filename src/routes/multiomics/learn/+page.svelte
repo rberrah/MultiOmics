@@ -120,6 +120,10 @@
       <details class="lesson">
         <summary>{lesson.title}</summary>
         <p>{$language === 'en' ? lesson.en : lesson.fr}</p>
+        {#if lesson.title === 'DESeq2 / edgeR-QL'}
+          <p>{t('Deux fois plus de lectures brutes ne signifie pas nécessairement deux fois plus d’expression. Comparez les comptages divisés par les facteurs de taille avant de choisir une interprétation. L’exercice utilise des comptages fictifs et des facteurs fournis, sans ajustement DESeq2.','Twice as many raw reads does not necessarily mean twice the expression. Compare counts divided by size factors before choosing an interpretation. The exercise uses fictional counts and supplied factors, without fitting DESeq2.')}</p>
+          <a href={resolve('multiomics/practice/')+'?lang='+$language+'#airway-normalization'}>{t('Prédire et vérifier les comptages ajustés','Predict and check adjusted counts')}</a>
+        {/if}
       </details>
     {/each}
   </section>
