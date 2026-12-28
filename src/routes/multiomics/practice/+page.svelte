@@ -40,6 +40,10 @@
   function resetRank(){rankPlan='';rankAnswer='';rankFirst=null;rankChecked=false;}
   /** @param {string} plan */
   function planLabel(plan){return plan==='paired'?'~ subject_id + condition':plan==='unpaired'?'~ condition':'~ subject_id * condition';}
+  /** @type {Record<number,string>} */
+  let normChoices = {};
+  /** @param {number} i @param {string} choice */
+  function chooseNorm(i,choice){normChoices={...normChoices,[i]:choice};}
 </script>
 <svelte:head><title>{t('Exercices — Omics Explain','Practice — Omics Explain')}</title></svelte:head>
 <a href={resolve('multiomics/')}>{t('Retour à Omics Explain','Back to Omics Explain')}</a>
@@ -100,6 +104,26 @@
 <button type="button" data-testid="airway-rank-reset" onclick={resetRank} disabled={!ready}>{t('Réinitialiser','Reset')}</button>
 <p><a href={resolve('multiomics/learn/')}>{t('Revoir les méthodes','Review methods')}</a></p>
 </section>
+<section class="exercise" id="airway-normalization">
+<h2>{t('Normalisation : prédire avant de calculer','Normalization: predict before calculating')}</h2>
+<p>{t('Exemple fictif, non issu d’Airway : 100 et 200 lectures pour un gène. Les facteurs de taille sont fournis, sans estimation DESeq2.','Fictional example, not Airway data: 100 and 200 reads for one gene. Size factors are supplied, not estimated by DESeq2.')}</p>
+{#each [2,4,1] as factor,i}
+  <fieldset><legend>{t('Facteur de taille du second échantillon','Second sample size factor')} = {factor} ( {t('premier = 1','first = 1')} )</legend>
+  <p>{t('Après division par les facteurs, le second comptage sera-t-il inférieur, égal ou supérieur ?','After dividing by size factors, will the second count be lower, equal or higher?')}</p>
+  {#each ['lower','stable','higher'] as choice}
+    <button type="button" aria-pressed={normChoices[i]===choice} onclick={()=>chooseNorm(i,choice)}>{choice==='lower'?t('Inférieur','Lower'):choice==='stable'?t('Égal','Equal'):t('Supérieur','Higher')}</button>
+  {/each}
+  {#if normChoices[i]}
+    <figure class="norm-figure"><figcaption>{t('Comptages bruts (lectures) puis normalisés (lectures ajustées) — échelle commune 0–200','Raw counts (reads), then normalized counts (adjusted reads) — common 0–200 scale')}</figcaption>
+    {#each [100,200,100,200/factor] as value,j}
+      <div>{j<2?t('Brut','Raw'):t('Normalisé','Normalized')} {j%2+1}: {value}<div class="norm-track"><div class="norm-bar" style:width={value/2+'%'}></div></div></div>
+    {/each}
+    </figure>
+    <p role="status">{normChoices[i]=== (factor===2?'stable':factor===4?'lower':'higher')?t('Correct.','Correct.'):t('À corriger : comparez les deux quotients, pas les comptages bruts.','Revise: compare the two quotients, not the raw counts.')} 100 / 1 = 100 ; 200 / {factor} = {200/factor}. {t('Ce calcul ne démontre pas une expression différentielle.','This calculation does not establish differential expression.')}</p>
+  {/if}
+  </fieldset>
+{/each}
+</section>
 <GuidedOmicsQuestions/>
 <TransversalInterpretation lang={$language} />
 <p><a href={resolve('multiomics/learn/')}>{t('Revoir le cours','Review the course')}</a> · <a href={resolve('multiomics/game/')}>{t('Jouer à Mo Game','Play Mo Game')}</a> · <a href={resolve('multiomics/tool/')}>{t('Ouvrir l’outil','Open the tool')}</a></p>
@@ -109,4 +133,5 @@
   .paired-design{margin:1rem 0;max-width:100%}.paired-design table{width:100%;border-collapse:collapse;table-layout:fixed}.paired-design th,.paired-design td{padding:.45rem;text-align:center;border:1px solid var(--border-strong);overflow-wrap:anywhere}
   .rank-design{margin:1rem 0;max-width:100%;min-width:0}.rank-design table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:clamp(.72rem,2.4vw,.95rem)}.rank-design th,.rank-design td{padding:.2rem .08rem;text-align:center;border:1px solid var(--border-strong);font-variant-numeric:tabular-nums}.rank-design th:first-child{width:3.1rem}.rank-design td.active{background:#0e7490;color:#fff;font-weight:700}.rank-legend{font-size:.88rem}.rank-equation{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:.25rem;align-items:center;text-align:center;margin:1rem 0}.rank-equation div{min-width:0;border:1px solid var(--border-strong);border-radius:.3rem;padding:.3rem .1rem}.rank-equation strong,.rank-equation span{display:block}.rank-equation strong{font-size:1.35rem}.rank-equation span{font-size:.75rem;overflow-wrap:break-word}
   summary{cursor:pointer;min-height:44px;display:list-item;padding:.6rem 0}
+.norm-figure{margin:1rem 0}.norm-track{height:.65rem;border:1px solid var(--border-strong);margin:.2rem 0 .6rem}.norm-bar{height:100%;background:#0e7490}
 </style>
