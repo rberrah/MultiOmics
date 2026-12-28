@@ -207,7 +207,7 @@ for(const [width,lang,theme] of [[320,'fr','light'],[390,'en','dark'],[1440,'fr'
  await page.reload();
  await expect(one.getByRole('button',{name:equal,exact:true})).toHaveAttribute('aria-pressed','true');
  await expect(two.getByRole('button',{name:lower,exact:true})).toHaveAttribute('aria-pressed','true');
- await expect(one).toContainText(lang==='fr'?'Première réponse : Supérieur':'First prediction: Higher');
+ await expect(one).toContainText(lang==='fr'?/Première réponse\s*:\s*Supérieur/:'First prediction: Higher');
  await expect(section.getByRole('status').last()).toContainText('3/3');
  const graphic=two.getByTestId('norm-figure-1');
  await graphic.evaluate(el=>el.scrollIntoView({block:'center'}));
