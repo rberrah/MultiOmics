@@ -179,7 +179,7 @@ for(const [i,id] of mechanismIds.entries())for(const width of [320,1440])test('M
  }
 });
 
-for(const [width,lang,theme] of [[320,'fr','light'],[390,'en','dark'],[1440,'fr','dark'],[1440,'en','light']])test('Normalization prediction, correction, scale and persistence '+width+' '+lang+' '+theme,async({page},info)=>{
+for(const [width,lang,theme] of /** @type {const} */ ([[320,'fr','light'],[390,'en','dark'],[1440,'fr','dark'],[1440,'en','light']]))test('Normalization prediction, correction, scale and persistence '+width+' '+lang+' '+theme,async({page},info)=>{
  await page.setViewportSize({width,height:900});
  await page.emulateMedia({colorScheme:theme});
  await page.goto('/multiomics/practice/?lang='+lang+'#airway-normalization');
