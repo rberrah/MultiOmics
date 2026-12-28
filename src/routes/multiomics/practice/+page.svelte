@@ -4,6 +4,7 @@
   import { resolve } from '$app/paths';
   import { language } from '#lib/stores/language.js';
   import { onMount } from 'svelte';
+  import { normalizationScenario, normalizationDecision } from '../../../../scripts/airway-normalization-teaching.mjs';
   import { airwayDesign, isAirwayPlan, parseResidualDf, restoreDesignAttempt } from '#lib/multiomics/airway-design.js';
   $: t = $language === 'en' ? (/** @type {string} */ fr, /** @type {string} */ en) => en : (/** @type {string} */ fr, /** @type {string} */ en) => fr;
   const exercises = [
@@ -40,10 +41,14 @@
   function resetRank(){rankPlan='';rankAnswer='';rankFirst=null;rankChecked=false;}
   /** @param {string} plan */
   function planLabel(plan){return plan==='paired'?'~ subject_id + condition':plan==='unpaired'?'~ condition':'~ subject_id * condition';}
-  /** @type {Record<number,string>} */
+  // Shared scenario logic is imported from the existing teaching module.
+  const normScenarios = [0,1,2].map(normalizationScenario);
+  /** @type {Record<number,ReturnType<typeof normalizationDecision>>} */
   let normChoices = {};
   /** @param {number} i @param {string} choice */
-  function chooseNorm(i,choice){normChoices={...normChoices,[i]:choice};}
+  function chooseNorm(i,choice){normChoices={...normChoices,[i]:normalizationDecision(i,normChoices[i],choice)};}
+  /** @param {string} choice */
+  function normLabel(choice){return choice==='lower'?t('Inférieur','Lower'):choice==='stable'?t('Égal','Equal'):t('Supérieur','Higher');}
 </script>
 <svelte:head><title>{t('Exercices — Omics Explain','Practice — Omics Explain')}</title></svelte:head>
 <a href={resolve('multiomics/')}>{t('Retour à Omics Explain','Back to Omics Explain')}</a>
@@ -107,22 +112,24 @@
 <section class="exercise" id="airway-normalization">
 <h2>{t('Normalisation : prédire avant de calculer','Normalization: predict before calculating')}</h2>
 <p>{t('Exemple fictif, non issu d’Airway : 100 et 200 lectures pour un gène. Les facteurs de taille sont fournis, sans estimation DESeq2.','Fictional example, not Airway data: 100 and 200 reads for one gene. Size factors are supplied, not estimated by DESeq2.')}</p>
-{#each [2,4,1] as factor,i}
-  <fieldset><legend>{t('Facteur de taille du second échantillon','Second sample size factor')} = {factor} ( {t('premier = 1','first = 1')} )</legend>
+{#each normScenarios as scenario,i}
+  <fieldset><legend>{t('Facteur de taille du second échantillon','Second sample size factor')} = {scenario.factors[1]} ( {t('premier = 1','first = 1')} )</legend>
   <p>{t('Après division par les facteurs, le second comptage sera-t-il inférieur, égal ou supérieur ?','After dividing by size factors, will the second count be lower, equal or higher?')}</p>
   {#each ['lower','stable','higher'] as choice}
-    <button type="button" aria-pressed={normChoices[i]===choice} onclick={()=>chooseNorm(i,choice)}>{choice==='lower'?t('Inférieur','Lower'):choice==='stable'?t('Égal','Equal'):t('Supérieur','Higher')}</button>
+    <button type="button" aria-pressed={normChoices[i]?.current===choice} onclick={()=>chooseNorm(i,choice)}>{choice==='lower'?t('Inférieur','Lower'):choice==='stable'?t('Égal','Equal'):t('Supérieur','Higher')}</button>
   {/each}
   {#if normChoices[i]}
     <figure class="norm-figure"><figcaption>{t('Comptages bruts (lectures) puis normalisés (lectures ajustées) — échelle commune 0–200','Raw counts (reads), then normalized counts (adjusted reads) — common 0–200 scale')}</figcaption>
-    {#each [100,200,100,200/factor] as value,j}
+    {#each [...scenario.counts,...scenario.normalized] as value,j}
       <div>{j<2?t('Brut','Raw'):t('Normalisé','Normalized')} {j%2+1}: {value}<div class="norm-track"><div class="norm-bar" style:width={value/2+'%'}></div></div></div>
     {/each}
     </figure>
-    <p role="status">{normChoices[i]=== (factor===2?'stable':factor===4?'lower':'higher')?t('Correct.','Correct.'):t('À corriger : comparez les deux quotients, pas les comptages bruts.','Revise: compare the two quotients, not the raw counts.')} 100 / 1 = 100 ; 200 / {factor} = {200/factor}. {t('Ce calcul ne démontre pas une expression différentielle.','This calculation does not establish differential expression.')}</p>
+    <p role="status">{normChoices[i].correct?t('Correct.','Correct.'):t('À corriger : comparez les deux quotients, pas les comptages bruts.','Revise: compare the two quotients, not the raw counts.')} 100 / 1 = 100 ; 200 / {scenario.factors[1]} = {scenario.normalized[1]}. {t('Ce calcul ne démontre pas une expression différentielle.','This calculation does not establish differential expression.')}</p>
+    <p>{t('Première réponse','First prediction')}: {normLabel(normChoices[i].first)} · {t('Réponse actuelle','Current prediction')}: {normLabel(normChoices[i].current)}</p>
   {/if}
   </fieldset>
 {/each}
+<p role="status">{t('Scénarios correctement résolus','Correctly resolved scenarios')}: {Object.values(normChoices).filter(d=>d.correct).length}/3</p>
 </section>
 <GuidedOmicsQuestions/>
 <TransversalInterpretation lang={$language} />
