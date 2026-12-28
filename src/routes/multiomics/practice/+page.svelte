@@ -4,6 +4,7 @@
   import { resolve } from '$app/paths';
   import { language } from '#lib/stores/language.js';
   import { onMount } from 'svelte';
+  import { normalizationScenario, normalizationDecision } from '../../../../scripts/airway-normalization-teaching.mjs';
   import { airwayDesign, isAirwayPlan, parseResidualDf, restoreDesignAttempt } from '#lib/multiomics/airway-design.js';
   $: t = $language === 'en' ? (/** @type {string} */ fr, /** @type {string} */ en) => en : (/** @type {string} */ fr, /** @type {string} */ en) => fr;
   const exercises = [
@@ -40,6 +41,34 @@
   function resetRank(){rankPlan='';rankAnswer='';rankFirst=null;rankChecked=false;}
   /** @param {string} plan */
   function planLabel(plan){return plan==='paired'?'~ subject_id + condition':plan==='unpaired'?'~ condition':'~ subject_id * condition';}
+  // Shared scenario logic is imported from the existing teaching module.
+  const normScenarios = [0,1,2].map(normalizationScenario);
+  /** @type {Record<number,ReturnType<typeof normalizationDecision>>} */
+  let normChoices = {};
+  const normKey='airway-normalization-practice-v1';
+  let normReady=false;
+  onMount(()=>{
+    try {
+      const saved=JSON.parse(localStorage.getItem(normKey)||'null');
+      if(saved && typeof saved==='object'){
+        for(const i of [0,1,2]){
+          const d=saved[i];
+          if(!d || d.index!==i) continue;
+          try {
+            const first=normalizationDecision(i,null,d.first);
+            normChoices={...normChoices,[i]:normalizationDecision(i,first,d.current)};
+          } catch {}
+        }
+      }
+    } catch {}
+    normReady=true;
+  });
+  $: if(normReady){try{localStorage.setItem(normKey,JSON.stringify(normChoices));}catch{}}
+  function resetNorm(){normChoices={};}
+  /** @param {number} i @param {string} choice */
+  function chooseNorm(i,choice){normChoices={...normChoices,[i]:normalizationDecision(i,normChoices[i],choice)};}
+  /** @param {string} choice */
+  function normLabel(choice){return choice==='lower'?t('Inférieur','Lower'):choice==='stable'?t('Égal','Equal'):t('Supérieur','Higher');}
 </script>
 <svelte:head><title>{t('Exercices — Omics Explain','Practice — Omics Explain')}</title></svelte:head>
 <a href={resolve('multiomics/')}>{t('Retour à Omics Explain','Back to Omics Explain')}</a>
@@ -100,6 +129,39 @@
 <button type="button" data-testid="airway-rank-reset" onclick={resetRank} disabled={!ready}>{t('Réinitialiser','Reset')}</button>
 <p><a href={resolve('multiomics/learn/')}>{t('Revoir les méthodes','Review methods')}</a></p>
 </section>
+<section class="exercise" id="airway-normalization">
+<h2>{t('Normalisation : prédire avant de calculer','Normalization: predict before calculating')}</h2>
+<p>{t('Exemple fictif, non issu d’Airway : 100 et 200 lectures pour un gène. Les facteurs de taille sont fournis, sans estimation DESeq2.','Fictional example, not Airway data: 100 and 200 reads for one gene. Size factors are supplied, not estimated by DESeq2.')}</p>
+{#each normScenarios as scenario,i}
+  <fieldset data-testid={'norm-scenario-'+i} disabled={!normReady}><legend>{t('Facteur de taille du second échantillon','Second sample size factor')} = {scenario.factors[1]} ( {t('premier = 1','first = 1')} )</legend>
+  <p>{t('Après division par les facteurs, le second comptage sera-t-il inférieur, égal ou supérieur ?','After dividing by size factors, will the second count be lower, equal or higher?')}</p>
+  {#each ['lower','stable','higher'] as choice}
+    <button type="button" aria-pressed={normChoices[i]?.current===choice} onclick={()=>chooseNorm(i,choice)}>{choice==='lower'?t('Inférieur','Lower'):choice==='stable'?t('Égal','Equal'):t('Supérieur','Higher')}</button>
+  {/each}
+  {#if normChoices[i]}
+    <figure class="norm-figure" data-testid={'norm-figure-'+i}>
+      <figcaption>{t('Même gène, mêmes deux échantillons : avant et après division par le facteur de taille','Same gene, same two samples: before and after division by the size factor')}</figcaption>
+      <p class="norm-scale">{t('Échelle commune : 0 à 200','Common scale: 0 to 200')}</p>
+      {#each [scenario.counts,scenario.normalized] as values,k}
+        <div class="norm-group">
+          <strong>{k===0?t('Brut (lectures)','Raw (reads)'):t('Normalisé (comptage ajusté)','Normalized (adjusted count)')}</strong>
+          {#each values as value,j}
+            <div class="norm-row"><span>{t('Échantillon','Sample')} {j+1}</span><strong>{value}</strong></div>
+            <div class="norm-track" aria-hidden="true"><div class="norm-bar" class:adjusted={k===1} style:width={value/2+'%'}></div></div>
+          {/each}
+          <p class="norm-difference">{t('Différence 2 − 1','Difference 2 − 1')}: <strong>{(k===0?scenario.rawDifference:scenario.normalizedDifference)>0?'+':''}{k===0?scenario.rawDifference:scenario.normalizedDifference}</strong></p>
+        </div>
+      {/each}
+    </figure>
+    <p>{scenario.direction==='stable'?t('Le doublement brut disparaît après ajustement : les deux quotients sont égaux.','The raw doubling disappears after adjustment: both quotients are equal.'):scenario.direction==='lower'?t('Le facteur de taille dépasse le rapport brut : le sens de la différence s’inverse.','The size factor exceeds the raw ratio: the direction of the difference reverses.'):t('Les facteurs sont égaux : la différence brute est conservée.','The factors are equal: the raw difference is preserved.')}</p>
+    <p role="status">{normChoices[i].correct?t('Correct.','Correct.'):t('À corriger : comparez les deux quotients, pas les comptages bruts.','Revise: compare the two quotients, not the raw counts.')} 100 / 1 = 100 ; 200 / {scenario.factors[1]} = {scenario.normalized[1]}. {t('Ce calcul ne démontre pas une expression différentielle.','This calculation does not establish differential expression.')}</p>
+    <p>{t('Première réponse','First prediction')}: {normLabel(normChoices[i].first)} · {t('Réponse actuelle','Current prediction')}: {normLabel(normChoices[i].current)}</p>
+  {/if}
+  </fieldset>
+{/each}
+<p role="status">{t('Scénarios correctement résolus','Correctly resolved scenarios')}: {Object.values(normChoices).filter(d=>d.correct).length}/3</p>
+<button type="button" disabled={!normReady} onclick={resetNorm}>{t('Réinitialiser la normalisation','Reset normalization')}</button>
+</section>
 <GuidedOmicsQuestions/>
 <TransversalInterpretation lang={$language} />
 <p><a href={resolve('multiomics/learn/')}>{t('Revoir le cours','Review the course')}</a> · <a href={resolve('multiomics/game/')}>{t('Jouer à Mo Game','Play Mo Game')}</a> · <a href={resolve('multiomics/tool/')}>{t('Ouvrir l’outil','Open the tool')}</a></p>
@@ -109,4 +171,5 @@
   .paired-design{margin:1rem 0;max-width:100%}.paired-design table{width:100%;border-collapse:collapse;table-layout:fixed}.paired-design th,.paired-design td{padding:.45rem;text-align:center;border:1px solid var(--border-strong);overflow-wrap:anywhere}
   .rank-design{margin:1rem 0;max-width:100%;min-width:0}.rank-design table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:clamp(.72rem,2.4vw,.95rem)}.rank-design th,.rank-design td{padding:.2rem .08rem;text-align:center;border:1px solid var(--border-strong);font-variant-numeric:tabular-nums}.rank-design th:first-child{width:3.1rem}.rank-design td.active{background:#0e7490;color:#fff;font-weight:700}.rank-legend{font-size:.88rem}.rank-equation{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:.25rem;align-items:center;text-align:center;margin:1rem 0}.rank-equation div{min-width:0;border:1px solid var(--border-strong);border-radius:.3rem;padding:.3rem .1rem}.rank-equation strong,.rank-equation span{display:block}.rank-equation strong{font-size:1.35rem}.rank-equation span{font-size:.75rem;overflow-wrap:break-word}
   summary{cursor:pointer;min-height:44px;display:list-item;padding:.6rem 0}
+#airway-normalization{scroll-margin-top:100px}#airway-normalization fieldset{min-width:0;margin:1rem 0}#airway-normalization fieldset button{min-height:44px;margin:.2rem .25rem .2rem 0}.norm-figure{margin:1rem 0;border:1px solid var(--border-strong);border-radius:.4rem;padding:.75rem;min-width:0}.norm-figure figcaption{font-weight:600}.norm-scale{font-size:.875rem}.norm-group{margin:.75rem 0;padding:.6rem 0;border-top:1px solid var(--border-strong)}.norm-row{display:flex;justify-content:space-between;gap:.5rem;font-variant-numeric:tabular-nums}.norm-track{height:.8rem;border:1px solid var(--border-strong);margin:.2rem 0 .6rem}.norm-bar{height:100%;background:#0e7490}.norm-bar.adjusted{background:#a54c20}.norm-difference{margin:.4rem 0 0}
 </style>

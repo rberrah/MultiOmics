@@ -178,3 +178,44 @@ for(const [i,id] of mechanismIds.entries())for(const width of [320,1440])test('M
   expect(result.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),id+' '+lang+' '+theme).toEqual([]);
  }
 });
+
+for(const [width,lang,theme] of /** @type {const} */ ([[320,'fr','light'],[390,'en','dark'],[1440,'fr','dark'],[1440,'en','light']]))test('Normalization prediction, correction, scale and persistence '+width+' '+lang+' '+theme,async({page},info)=>{
+ await page.setViewportSize({width,height:900});
+ await page.emulateMedia({colorScheme:theme});
+ await page.goto('/multiomics/practice/?lang='+lang+'#airway-normalization');
+ await page.evaluate(mode=>localStorage.setItem('pk-theme',mode),theme);
+ await page.reload();
+ const section=page.locator('#airway-normalization');
+ const reset=section.getByRole('button',{name:lang==='fr'?'Réinitialiser la normalisation':'Reset normalization'});
+ await reset.click();
+ const one=section.getByTestId('norm-scenario-0'),two=section.getByTestId('norm-scenario-1'),three=section.getByTestId('norm-scenario-2');
+ const higher=lang==='fr'?'Supérieur':'Higher',lower=lang==='fr'?'Inférieur':'Lower',equal=lang==='fr'?'Égal':'Equal';
+ await expect(section.locator('figure')).toHaveCount(0);
+ await one.getByRole('button',{name:higher,exact:true}).click();
+ await expect(one.getByRole('status')).toContainText(lang==='fr'?'À corriger':'Revise');
+ const fig=one.getByTestId('norm-figure-0');
+ await expect(fig.locator('.norm-difference')).toHaveText([/\+100/,/0$/]);
+ expect(await fig.locator('.norm-bar').evaluateAll(nodes=>nodes.map(el=>el.style.width))).toEqual(['50%','100%','50%','50%']);
+ await one.getByRole('button',{name:equal,exact:true}).click();
+ await expect(one.getByRole('status')).toContainText('Correct');
+ await two.getByRole('button',{name:higher,exact:true}).click();
+ await expect(two.getByRole('status')).toContainText(lang==='fr'?'À corriger':'Revise');
+ await expect(two.getByTestId('norm-figure-1').locator('.norm-difference')).toHaveText([/\+100/,/-50$/]);
+ await two.getByRole('button',{name:lower,exact:true}).click();
+ await three.getByRole('button',{name:higher,exact:true}).click();
+ await expect(section.getByRole('status').last()).toContainText('3/3');
+ await page.reload();
+ await expect(one.getByRole('button',{name:equal,exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(two.getByRole('button',{name:lower,exact:true})).toHaveAttribute('aria-pressed','true');
+ await expect(one).toContainText(lang==='fr'?/Première réponse\s*:\s*Supérieur/:'First prediction: Higher');
+ await expect(section.getByRole('status').last()).toContainText('3/3');
+ const graphic=two.getByTestId('norm-figure-1');
+ await graphic.evaluate(el=>el.scrollIntoView({block:'center'}));
+ await expect.poll(()=>graphic.evaluate(el=>{const r=el.getBoundingClientRect();const hs=[...document.querySelectorAll('header')].filter(e=>['sticky','fixed'].includes(getComputedStyle(e).position)&&e.getBoundingClientRect().height>0);return r.top>=Math.max(0,...hs.map(e=>e.getBoundingClientRect().bottom))-1&&r.bottom<=innerHeight+1;})).toBe(true);
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+ await info.attach('normalization-reversal-viewport',{body:await page.screenshot({animations:'disabled'}),contentType:'image/png'});
+ await info.attach('normalization-reversal-figure',{body:await graphic.screenshot({animations:'disabled'}),contentType:'image/png'});
+ const a=await new AxeBuilder({page}).include('#airway-normalization').withTags(['wcag2a','wcag2aa','wcag21a','wcag21aa']).analyze();
+ expect(a.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)}))).toEqual([]);
+ await reset.click();await expect(section.locator('figure')).toHaveCount(0);await expect(section.getByRole('status').last()).toContainText('0/3');
+});
