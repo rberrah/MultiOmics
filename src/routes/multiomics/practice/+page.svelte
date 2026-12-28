@@ -45,6 +45,26 @@
   const normScenarios = [0,1,2].map(normalizationScenario);
   /** @type {Record<number,ReturnType<typeof normalizationDecision>>} */
   let normChoices = {};
+  const normKey='airway-normalization-practice-v1';
+  let normReady=false;
+  onMount(()=>{
+    try {
+      const saved=JSON.parse(localStorage.getItem(normKey)||'null');
+      if(saved && typeof saved==='object'){
+        for(const i of [0,1,2]){
+          const d=saved[i];
+          if(!d || d.index!==i) continue;
+          try {
+            const first=normalizationDecision(i,null,d.first);
+            normChoices={...normChoices,[i]:normalizationDecision(i,first,d.current)};
+          } catch {}
+        }
+      }
+    } catch {}
+    normReady=true;
+  });
+  $: if(normReady){try{localStorage.setItem(normKey,JSON.stringify(normChoices));}catch{}}
+  function resetNorm(){normChoices={};}
   /** @param {number} i @param {string} choice */
   function chooseNorm(i,choice){normChoices={...normChoices,[i]:normalizationDecision(i,normChoices[i],choice)};}
   /** @param {string} choice */
@@ -113,7 +133,7 @@
 <h2>{t('Normalisation : prédire avant de calculer','Normalization: predict before calculating')}</h2>
 <p>{t('Exemple fictif, non issu d’Airway : 100 et 200 lectures pour un gène. Les facteurs de taille sont fournis, sans estimation DESeq2.','Fictional example, not Airway data: 100 and 200 reads for one gene. Size factors are supplied, not estimated by DESeq2.')}</p>
 {#each normScenarios as scenario,i}
-  <fieldset><legend>{t('Facteur de taille du second échantillon','Second sample size factor')} = {scenario.factors[1]} ( {t('premier = 1','first = 1')} )</legend>
+  <fieldset disabled={!normReady}><legend>{t('Facteur de taille du second échantillon','Second sample size factor')} = {scenario.factors[1]} ( {t('premier = 1','first = 1')} )</legend>
   <p>{t('Après division par les facteurs, le second comptage sera-t-il inférieur, égal ou supérieur ?','After dividing by size factors, will the second count be lower, equal or higher?')}</p>
   {#each ['lower','stable','higher'] as choice}
     <button type="button" aria-pressed={normChoices[i]?.current===choice} onclick={()=>chooseNorm(i,choice)}>{choice==='lower'?t('Inférieur','Lower'):choice==='stable'?t('Égal','Equal'):t('Supérieur','Higher')}</button>
@@ -130,6 +150,7 @@
   </fieldset>
 {/each}
 <p role="status">{t('Scénarios correctement résolus','Correctly resolved scenarios')}: {Object.values(normChoices).filter(d=>d.correct).length}/3</p>
+<button type="button" disabled={!normReady} onclick={resetNorm}>{t('Réinitialiser la normalisation','Reset normalization')}</button>
 </section>
 <GuidedOmicsQuestions/>
 <TransversalInterpretation lang={$language} />
