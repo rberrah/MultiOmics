@@ -144,6 +144,7 @@
       <div>{j<2?t('Brut','Raw'):t('Normalisé','Normalized')} {j%2+1}: {value}<div class="norm-track"><div class="norm-bar" style:width={value/2+'%'}></div></div></div>
     {/each}
     </figure>
+    <p>{scenario.direction==='stable'?t('Le doublement brut disparaît après ajustement : les deux quotients sont égaux.','The raw doubling disappears after adjustment: both quotients are equal.'):scenario.direction==='lower'?t('Le facteur de taille dépasse le rapport brut : le sens de la différence s’inverse.','The size factor exceeds the raw ratio: the direction of the difference reverses.'):t('Les facteurs sont égaux : la différence brute est conservée.','The factors are equal: the raw difference is preserved.')}</p>
     <p role="status">{normChoices[i].correct?t('Correct.','Correct.'):t('À corriger : comparez les deux quotients, pas les comptages bruts.','Revise: compare the two quotients, not the raw counts.')} 100 / 1 = 100 ; 200 / {scenario.factors[1]} = {scenario.normalized[1]}. {t('Ce calcul ne démontre pas une expression différentielle.','This calculation does not establish differential expression.')}</p>
     <p>{t('Première réponse','First prediction')}: {normLabel(normChoices[i].first)} · {t('Réponse actuelle','Current prediction')}: {normLabel(normChoices[i].current)}</p>
   {/if}
