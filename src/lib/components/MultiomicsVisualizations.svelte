@@ -1,4 +1,5 @@
 <script>
+  import { localizedScientificDescription } from '#lib/components/scientific-copy.js';
   // @ts-nocheck
   import FocusedMetabolicNetwork from './FocusedMetabolicNetwork.svelte';
   export let result = null;
@@ -273,7 +274,7 @@
             <text x={left + 218} y={height - 18} class="svg-note">+2.5 z</text>
           </svg>
         </div>
-        <p class="method-note">{heatmap.method} {heatmap.samplesCapped ? tr('Seuls les 48 premiers échantillons ordonnés sont affichés.', 'Only the first 48 ordered samples are displayed.') : ''}</p>
+        <p class="method-note">{localizedScientificDescription(heatmap.method, language)} {heatmap.samplesCapped ? tr('Seuls les 48 premiers échantillons ordonnés sont affichés.', 'Only the first 48 ordered samples are displayed.') : ''}</p>
       {/if}
     </article>
   {/if}
@@ -388,7 +389,7 @@
           {pathwayCoverage.coverageTranscripts} {tr('transcrit(s) enzymatique(s)', 'enzyme transcript(s)')}
         </p>
       {/if}
-      <p class="method-note">{activeMetabologram.method} {tr('La présence sur cette carte ne signifie pas un enrichissement significatif de la voie.', 'Being on this map does not imply significant pathway enrichment.')}</p>
+      <p class="method-note">{localizedScientificDescription(activeMetabologram.method, language)} {tr('La présence sur cette carte ne signifie pas un enrichissement significatif de la voie.', 'Being on this map does not imply significant pathway enrichment.')}</p>
     {:else}
       <p class="empty-note">{tr(
         'Aucun effet exploitable pour cette sélection. La voie peut comporter des molécules non mesurées, non identifiées ou sans estimation valide.',
@@ -508,7 +509,7 @@
           </g>
         </svg>
       </div>
-      <p class="method-note">{central.method} {central.scope} {tr(
+      <p class="method-note">{localizedScientificDescription(central.method, language)} {localizedScientificDescription(central.scope, language)} {tr(
         'Contrairement à la figure 4D de Guyon et al., cette carte ne montre aucun marquage isotopique 13C. Les niveaux de métabolites et les transcrits ne suffisent pas pour déduire un flux.',
         'Unlike Figure 4D by Guyon et al., this map contains no 13C isotope tracing. Metabolite abundance and transcripts alone do not establish metabolic flux.'
       )}</p>
@@ -522,7 +523,7 @@
     <summary>{tr('Limites et méthode des figures', 'Figure methods and limitations')}</summary>
 
     {#each visuals.methodologicalBoundary || [] as note}
-      <span>• {note}</span>
+      <span>• {localizedScientificDescription(note, language)}</span>
     {/each}
   </details>
 </section>
