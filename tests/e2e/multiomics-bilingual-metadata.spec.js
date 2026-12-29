@@ -62,10 +62,15 @@ test('scientific explanations, visual captions and reference scopes switch witho
   await toggle.getByRole('button',{name:'EN',exact:true}).click();
   await expect(page.locator('.references')).toContainText('Pathway provenance and mappings');
   await page.goto('/multiomics/tool/?lang=fr');
+  const methodology=page.getByTestId('multiomics-methodology');
+  await expect(methodology).toBeVisible();
+  await methodology.locator(':scope > summary').click();
   const validated=page.locator('details.aliases').filter({hasText:'Suite de validation publique du moteur déterministe'});
   await expect(validated).toBeVisible({timeout:10000});
   await validated.locator('summary').click({timeout:10000});
-  await expect(validated).toContainText('60 sujets dans l’union des couches');
+  await expect(validated.getByText('60 sujets dans l’union des couches',{exact:false})).toBeVisible();
   await toggle.getByRole('button',{name:'EN',exact:true}).click();
-  await expect(page.locator('details.aliases').filter({hasText:'Public validation suite used to test the deterministic engine'})).toContainText('60 subjects across the union of layers');
+  const english=page.locator('details.aliases').filter({hasText:'Public validation suite used to test the deterministic engine'});
+  await expect(english.getByText('60 subjects across the union of layers',{exact:false})).toBeVisible();
+  await expect(english).not.toContainText('60 sujets dans l’union des couches');
 });
