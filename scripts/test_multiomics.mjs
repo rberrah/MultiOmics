@@ -1196,3 +1196,5 @@ console.log('multiomics paired / longitudinal / identifier-resolution branches: 
 
 // Standalone display contract: does not change any inference engine result.
 await import('./test_multiomics_visualizations.mjs');
+
+await import('./test_scientific_copy.mjs');

@@ -1,4 +1,5 @@
 <script>
+  import { localizedScientificDescription } from '#lib/components/scientific-copy.js';
   import { onMount } from 'svelte';
   import { resolve, asset } from '$app/paths';
   import { language } from '#lib/stores/language.js';
@@ -324,14 +325,14 @@
           <h3>{r.contrast}</h3>
           <dl>
             <div><dt>{t('Mode','Mode')}</dt><dd><code>{r.mode}</code></dd></div>
-            <div><dt>{t('Méthode','Method')}</dt><dd>{r.inferenceMethod}</dd></div>
+            <div><dt>{t('Méthode','Method')}</dt><dd>{localizedScientificDescription(r.inferenceMethod, $language)}</dd></div>
             <div><dt>n</dt><dd>{r.groupSizes?.[0]} vs {r.groupSizes?.[1]}</dd></div>
             <div><dt>{t('Échelle','Scale')}</dt><dd><code>{r.effectScale}</code></dd></div>
             <div><dt>{t('Statut inférentiel','Inferential status')}</dt><dd><code>{r.inferenceStatus || '—'}</code></dd></div>
             <div><dt>{t('Référence R','R reference')}</dt><dd><code>{r.referenceMethodRequired || '—'}</code></dd></div>
           </dl>
-          <p class="note">{r.inferencePolicy}</p>
-          <p class="note">{r.selectionRule}</p>
+          <p class="note">{localizedScientificDescription(r.inferencePolicy, $language)}</p>
+          <p class="note">{localizedScientificDescription(r.selectionRule, $language)}</p>
         </article>
       {/each}
     </div>

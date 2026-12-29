@@ -1,4 +1,5 @@
 <script>
+  import { localizedScientificDescription } from '#lib/components/scientific-copy.js';
   import { onMount } from 'svelte';
   import { resolve, asset } from '$app/paths';
   import { language } from '#lib/stores/language.js';
@@ -3711,7 +3712,7 @@ Rscript multiomics-engine/run_backend.R</code></pre>
 
   <div class="simple-qc-status" data-testid="multiomics-quality-summary">
       <strong>{t('Méthodes réellement exécutées', 'Methods actually run')}</strong>
-      <span>{t('Analyse locale / QC : ', 'Local analysis / QC: ')}{Object.entries(analysisResult.layers || {}).map(([key, value]) => omicLabel(key) + ' — ' + (value.inferenceMethod || value.mode || 'QC')).join(' ; ')}</span>
+      <span>{t('Analyse locale / QC : ', 'Local analysis / QC: ')}{Object.entries(analysisResult.layers || {}).map(([key, value]) => omicLabel(key) + ' — ' + (localizedScientificDescription(value.inferenceMethod, $language) || value.mode || 'QC')).join(' ; ')}</span>
     <small data-testid="multiomics-numeric-source">{analysisResult.displayedReferenceMethodCount > 0
       ? t('Les tableaux des couches portant « Native R » proviennent des résultats R exhaustifs ; les figures JS utilisent ces mêmes effets, sans refaire les tests. Les contrôles QC et les autres méthodes exploratoires restent distincts.',
           'Layers labeled Native R show full R reference values; JavaScript figures use these same effects without refitting. QC and other exploratory calculations remain distinct.')
@@ -4261,21 +4262,21 @@ Rscript multiomics-engine/run_backend.R</code></pre>
               {:else}
                 <p class="muted">
                   {result.mode === 'exploratory-multiblock-pca' || result.mode === 'exploratory-single-omic-pca'
-                    ? result.inferenceMethod
+                    ? localizedScientificDescription(result.inferenceMethod, $language)
                     : result.mode?.startsWith('outcome-')
-                      ? `${result.mode} · ${result.inferenceMethod || 'model'}`
+                      ? `${result.mode} · ${localizedScientificDescription(result.inferenceMethod, $language) || 'model'}`
                       : result.mode?.includes('multi-group')
-                        ? `${t('tailles des groupes', 'group sizes')}: ${result.groupSizes.join(' / ')} · ${result.inferenceMethod || result.mode}`
+                        ? `${t('tailles des groupes', 'group sizes')}: ${result.groupSizes.join(' / ')} · ${localizedScientificDescription(result.inferenceMethod, $language) || result.mode}`
                         : result.mode === 'random-intercept-longitudinal-model'
-                          ? `${result.mode} · ${result.inferenceMethod || 'mixed model'}`
-                          : `n=${result.groupSizes[0]} vs ${result.groupSizes[1]} · ${result.mode} · ${result.inferenceMethod || 'inference'}`}
+                          ? `${result.mode} · ${localizedScientificDescription(result.inferenceMethod, $language) || 'mixed model'}`
+                          : `n=${result.groupSizes[0]} vs ${result.groupSizes[1]} · ${result.mode} · ${localizedScientificDescription(result.inferenceMethod, $language) || 'inference'}`}
                 </p>
                 <div class="preprocess-list">
               {#each result.steps as step}<span>{step}</span>{/each}
               {#if result.replicateGroups?.length}<span>{result.replicateGroups.length} technical-replicate group(s) averaged on the transformed scale</span>{/if}
                 </div>
-                <p class="selection-rule">{result.selectionRule}</p>
-            {#if result.inferencePolicy}<p class="selection-rule"><strong>Inference:</strong> {result.inferencePolicy}</p>{/if}
+                <p class="selection-rule">{localizedScientificDescription(result.selectionRule, $language)}</p>
+            {#if result.inferencePolicy}<p class="selection-rule"><strong>{t('Inférence :', 'Inference:')}</strong> {localizedScientificDescription(result.inferencePolicy, $language)}</p>{/if}
             {@const displayedRows = (result.numericalProvenance === 'exact_native_r_reference_table' ? result.selected : result.rows).slice(0, 10)}
             {@const showApproxInference = hasApproximateInference(displayedRows)}
             <div class="feature-table" class:with-approx={showApproxInference} data-testid="multiomics-feature-inference">
@@ -4622,15 +4623,15 @@ Rscript multiomics-engine/run_backend.R</code></pre>
       <details class="aliases">
         <summary>{t('Suite de validation publique du moteur déterministe', 'Public validation suite used to test the deterministic engine')}</summary>
         <div class="alias-grid">
-        <article><strong>Nutrimouse</strong><span>engine truth test</span><p>PPARα-dependent transcript/metabolite signal, CYP3A11 and lipid-pathway recovery.</p></article>
-        <article><strong>TCGA breast</strong><span>engine truth test</span><p>HER2/LumA contrast plus Basal/Her2/LumA multi-group inference.</p></article>
-        <article><strong>TCGA breast · predictive outcome</strong><span>nested-CV test</span><p>Her2 vs LumA prediction: 5-fold outer nested CV, AUC 0.996; supervised multiblock score-target correlation r=0.915 across 105 tumours.</p></article>
-        <article><strong>IntLIM NCI-60 + BRCA</strong><span>cross-omics truth test</span><p>Published condition-dependent gene–metabolite correlation changes.</p></article>
-        <article><strong>AgingHFCD</strong><span>3-omics reference test</span><p>RNA, protein and metabolite effect directions checked against public reference results.</p></article>
-        <article><strong>LRRK2 G2019S</strong><span>2-omics reference test</span><p>RNA/protein direction agreement plus RAB/endocytic biology.</p></article>
-        <article><strong>STATegra</strong><span>time-course + replicates</span><p>Real Ikaros time course and 36-sample metabolomics replicate design; processed representations are checked for direction and scale consistency.</p></article>
-        <article><strong>PaintOmics planted multi-omics</strong><span>known ground truth</span><p>RNA/protein convergence is checked against a planted molecular module and recorded pathway truth set.</p></article>
-        <article><strong>Bioconductor missRows NCI-60</strong><span>partial-block integration test</span><p>60 subjects across the union of layers, 40 complete across RNA + protein; latent-only filling is used without inventing values for differential tests.</p></article>
+        <article><strong>Nutrimouse</strong><span>{t("Test sur référence du moteur","engine truth test")}</span><p>{t("Signal transcriptomique/métabolomique dépendant de PPARα, CYP3A11 et récupération des voies lipidiques.","PPARα-dependent transcript/metabolite signal, CYP3A11 and lipid-pathway recovery.")}</p></article>
+        <article><strong>TCGA breast</strong><span>{t("Test sur référence du moteur","engine truth test")}</span><p>{t("Contraste HER2/LumA et inférence multigroupes Basal/Her2/LumA.","HER2/LumA contrast plus Basal/Her2/LumA multi-group inference.")}</p></article>
+        <article><strong>TCGA breast · predictive outcome</strong><span>{t("Test de validation croisée imbriquée","nested-CV test")}</span><p>{t("Prédiction Her2 contre LumA : validation croisée imbriquée à 5 plis externes, AUC 0,996 ; corrélation entre score multibloc supervisé et cible r = 0,915 sur 105 tumeurs.","Her2 vs LumA prediction: 5-fold outer nested CV, AUC 0.996; supervised multiblock score-target correlation r=0.915 across 105 tumours.")}</p></article>
+        <article><strong>IntLIM NCI-60 + BRCA</strong><span>{t("Test sur référence inter-omique","cross-omics truth test")}</span><p>{t("Variations publiées des corrélations gène–métabolite selon la condition.","Published condition-dependent gene–metabolite correlation changes.")}</p></article>
+        <article><strong>AgingHFCD</strong><span>{t("Test de référence sur trois omiques","3-omics reference test")}</span><p>{t("Sens des effets ARN, protéines et métabolites vérifié par rapport à des résultats publics de référence.","RNA, protein and metabolite effect directions checked against public reference results.")}</p></article>
+        <article><strong>LRRK2 G2019S</strong><span>{t("Test de référence sur deux omiques","2-omics reference test")}</span><p>{t("Concordance du sens des effets ARN/protéines et biologie RAB/endocytose.","RNA/protein direction agreement plus RAB/endocytic biology.")}</p></article>
+        <article><strong>STATegra</strong><span>{t("Cinétique + réplicats","time-course + replicates")}</span><p>{t("Cinétique Ikaros réelle et plan de réplicats métabolomiques de 36 échantillons ; cohérence du sens et des échelles des représentations prétraitées vérifiée.","Real Ikaros time course and 36-sample metabolomics replicate design; processed representations are checked for direction and scale consistency.")}</p></article>
+        <article><strong>PaintOmics planted multi-omics</strong><span>{t("Vérité de référence connue","known ground truth")}</span><p>{t("La convergence ARN/protéines est vérifiée par rapport à un module moléculaire introduit artificiellement et à un ensemble de voies de référence documenté.","RNA/protein convergence is checked against a planted molecular module and recorded pathway truth set.")}</p></article>
+        <article><strong>Bioconductor missRows NCI-60</strong><span>{t("Test d’intégration de blocs partiellement observés","partial-block integration test")}</span><p>{t("60 sujets dans l’union des couches, 40 complets pour ARN et protéines ; le comblement se limite à l’espace latent, sans inventer de valeurs pour les tests différentiels.","60 subjects across the union of layers, 40 complete across RNA + protein; latent-only filling is used without inventing values for differential tests.")}</p></article>
         </div>
         <p class="note">{t('La suite automatisée est volontairement hétérogène : elle teste la vérité biologique, l’appariement des échantillons, l’inférence multi-groupes, la structure des réplicats et les statistiques inter-omiques, et pas seulement l’exécution du code.', 'The automated suite is intentionally heterogeneous: it tests biological truth, sample matching, multi-group inference, replicate structure and cross-omics statistics rather than only checking that code executes.')}</p>
       <a href="https://github.com/rberrah/rberrah.github.io/actions/workflows/multiomics-public-benchmark.yml" target="_blank" rel="noreferrer">{t('Ouvrir le benchmark public ↗', 'Open the public benchmark workflow ↗')}</a>
