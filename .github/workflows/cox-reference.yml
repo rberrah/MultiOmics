@@ -18,22 +18,10 @@ on:
       - 'docs/multiomics/RELEASE_V1_1_0_20261019.md'
       - 'static/multiomics/ecosystem-graphical-abstract.svg'
       - 'src/routes/multiomics/tool/+page.svelte'
+  # Every released main commit must carry exact native survival evidence.
+  # Keep the PR path filter for development branches; do not omit a release gate.
   push:
     branches: [main]
-    paths:
-      - 'package.json'
-      - 'package-lock.json'
-      - 'vendor/deepmerge/**'
-      - 'src/lib/multiomics/**'
-      - 'scripts/test_multiomics_cox_reference.mjs'
-      - 'multiomics-engine/tests/independent_cox_reference.R'
-      - 'multiomics-engine/tests/test_survival_backend.R'
-      - 'multiomics-engine/advanced_methods.R'
-      - 'multiomics-engine/server.R'
-      - 'multiomics-engine/reference_full_results.R'
-      - '.github/workflows/cox-reference.yml'
-      - 'static/multiomics/ecosystem-graphical-abstract.svg'
-      - 'src/routes/multiomics/tool/+page.svelte'
   schedule:
     - cron: '19 5 * * 0'
   workflow_dispatch:
