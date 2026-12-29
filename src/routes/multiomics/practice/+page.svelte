@@ -87,6 +87,20 @@
   function chooseNorm(i,choice){normChoices={...normChoices,[i]:normalizationDecision(i,normChoices[i],choice)};}
   /** @param {string} choice */
   function normLabel(choice){return choice==='lower'?t('Inférieur','Lower'):choice==='stable'?t('Égal','Equal'):t('Supérieur','Higher');}
+  let transferChoice = -1;
+  let transferFirst = -1;
+  let transferReady = false;
+  const transferKey = 'airway-incomplete-pair-v1';
+  /** @param {unknown} n */
+  function validTransfer(n){return typeof n==='number' && Number.isInteger(n) && n>=0 && n<=2;}
+  onMount(()=>{
+    try {const v=JSON.parse(localStorage.getItem(transferKey)||'null');if(v&&validTransfer(v.first)&&validTransfer(v.current)){transferFirst=v.first;transferChoice=v.current;}} catch {}
+    transferReady=true;
+  });
+  $: if(transferReady){try{localStorage.setItem(transferKey,JSON.stringify({first:transferFirst,current:transferChoice}));}catch{}}
+  /** @param {number} n */
+  function chooseTransfer(n){if(!validTransfer(n))return;if(transferFirst===-1)transferFirst=n;transferChoice=n;}
+  function resetTransfer(){transferFirst=-1;transferChoice=-1;}
 </script>
 <svelte:head><title>{t('Exercices — Omics Explain','Practice — Omics Explain')}</title></svelte:head>
 <a href={resolve('multiomics/')}>{t('Retour à Omics Explain','Back to Omics Explain')}</a>
@@ -164,6 +178,26 @@
   {#if rankCorrect && rankFirst}<p data-testid="airway-rank-report">{t('Rapport : plan apparié, trois degrés résiduels. Premier choix :','Report: paired design, three residual degrees. First choice:')} {planLabel(rankFirst.plan)}, df = {rankFirst.df} · {t('Choix final :','Final choice:')} {planLabel(rankPlan)}, df = {answer}.</p>{:else}<p>{t('Corrigez le modèle et le calcul avant le rapport.','Correct the model and calculation before receiving the report.')}</p>{/if}
  {/if}
 {/if}
+<section id="airway-incomplete-pair">
+<h3>{t('Transfert : une paire incomplète','Transfer: an incomplete pair')}</h3>
+<p>{t('Scénario fictif dérivé du plan Airway : une mesure traitée manque. Sept observations, quatre lignées, trois paires complètes. Quelle conclusion pour le modèle additif ?','Fictional scenario derived from the Airway design: one treated measurement is missing. Seven observations, four cell lines, three complete pairs. What follows for the additive model?')}</p>
+<figure class="paired-design" data-testid="airway-incomplete-matrix">
+  <figcaption>{t('Plan fictif : présence ou absence de chaque mesure','Fictional design: presence or absence of each measurement')}</figcaption>
+  <table><thead><tr><th scope="col">{t('Lignée','Cell line')}</th><th scope="col">{t('Témoin','Control')}</th><th scope="col">{t('Traitée','Treated')}</th></tr></thead>
+  <tbody>{#each [1,2,3,4] as row}<tr><th scope="row">L{row}</th><td class="pair-present">{t('Présente','Present')}</td><td class:pair-present={row!==4} class:pair-missing={row===4}>{row===4?t('Manquante','Missing'):t('Présente','Present')}</td></tr>{/each}</tbody></table>
+  <p>{t('Chaque ligne représente une lignée biologique ; seules les trois premières offrent un contraste complet.','Each row represents one biological cell line; only the first three provide a complete contrast.')}</p>
+</figure>
+<fieldset disabled={!transferReady}><legend>{t('Votre décision','Your decision')}</legend>
+{#each [t('Effet non estimable','Effect not estimable'),t('Effet estimable, 2 degrés résiduels','Effect estimable, 2 residual degrees of freedom'),t('Effet estimable, 3 degrés résiduels','Effect estimable, 3 residual degrees of freedom')] as label,i}
+<button type="button" aria-pressed={transferChoice===i} onclick={()=>chooseTransfer(i)}>{label}</button>
+{/each}</fieldset>
+{#if transferChoice>=0}
+<p role="status">{transferChoice===0?t('Trois paires complètes suffisent à identifier le contraste commun ; la perte d’une mesure ne supprime pas la colonne condition indépendante.','Three complete pairs identify the common contrast; losing one measurement does not remove the independent condition column.'):transferChoice===2?t('Le rang reste 5, mais le nombre de mesures passe de 8 à 7 : les degrés résiduels diminuent de 3 à 2.','Rank remains 5, but observations decrease from 8 to 7: residual degrees of freedom fall from 3 to 2.'):t('Correct : 7 − 5 = 2. Le contraste commun reste estimable.','Correct: 7 − 5 = 2. The common contrast remains estimable.')}</p>
+<p>{t('La lignée incomplète ne fournit aucun contraste intra-lignée. Vérifiez le mécanisme de données manquantes : le rang ne garantit ni absence de biais ni puissance suffisante. Aucun résultat DESeq2 calculé.','The incomplete cell line supplies no within-line contrast. Check the missing-data mechanism: rank guarantees neither absence of bias nor adequate power. No DESeq2 result computed.')}</p>
+<p>{t('Première réponse','First answer')}: {transferFirst+1}</p>
+<button type="button" onclick={resetTransfer}>{t('Réinitialiser','Reset')}</button>
+{/if}
+</section>
 <button type="button" data-testid="airway-rank-reset" onclick={resetRank} disabled={!ready}>{t('Réinitialiser','Reset')}</button>
 <p><a href={resolve('multiomics/learn/')}>{t('Revoir les méthodes','Review methods')}</a></p>
 </section>
@@ -212,4 +246,7 @@
   summary{cursor:pointer;min-height:44px;display:list-item;padding:.6rem 0}
 #airway-normalization{scroll-margin-top:100px}#airway-normalization fieldset{min-width:0;margin:1rem 0}#airway-normalization fieldset button{min-height:44px;margin:.2rem .25rem .2rem 0}.norm-figure{margin:1rem 0;border:1px solid var(--border-strong);border-radius:.4rem;padding:.75rem;min-width:0}.norm-figure figcaption{font-weight:600}.norm-scale{font-size:.875rem}.norm-group{margin:.75rem 0;padding:.6rem 0;border-top:1px solid var(--border-strong)}.norm-row{display:flex;justify-content:space-between;gap:.5rem;font-variant-numeric:tabular-nums}.norm-track{height:.8rem;border:1px solid var(--border-strong);margin:.2rem 0 .6rem}.norm-bar{height:100%;background:#0e7490}.norm-bar.adjusted{background:#a54c20}.norm-difference{margin:.4rem 0 0}
 #airway-multiplicity fieldset{min-width:0}#airway-multiplicity button{min-height:44px;min-width:44px;margin:.2rem}
+#airway-incomplete-pair{scroll-margin-top:100px;border-top:1px solid var(--border-strong);padding-top:1rem;margin-top:1rem}
+#airway-incomplete-pair fieldset{min-width:0}#airway-incomplete-pair button{min-height:44px;margin:.2rem}
+#airway-incomplete-pair .paired-design{margin:1rem 0}#airway-incomplete-pair .pair-present{background:#0e7490;color:white}#airway-incomplete-pair .pair-missing{border:2px dashed var(--border-strong);font-weight:700}
 </style>
