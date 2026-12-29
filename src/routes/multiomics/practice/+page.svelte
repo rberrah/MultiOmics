@@ -92,12 +92,14 @@
   let transferReady = false;
   const transferKey = 'airway-incomplete-pair-v1';
   /** @param {unknown} n */
+  /** @param {unknown} n */
   function validTransfer(n){return typeof n==='number' && Number.isInteger(n) && n>=0 && n<=2;}
   onMount(()=>{
     try {const v=JSON.parse(localStorage.getItem(transferKey)||'null');if(v&&validTransfer(v.first)&&validTransfer(v.current)){transferFirst=v.first;transferChoice=v.current;}} catch {}
     transferReady=true;
   });
   $: if(transferReady){try{localStorage.setItem(transferKey,JSON.stringify({first:transferFirst,current:transferChoice}));}catch{}}
+  /** @param {number} n */
   /** @param {number} n */
   function chooseTransfer(n){if(!validTransfer(n))return;if(transferFirst===-1)transferFirst=n;transferChoice=n;}
   function resetTransfer(){transferFirst=-1;transferChoice=-1;}
