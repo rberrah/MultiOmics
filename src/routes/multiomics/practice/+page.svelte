@@ -87,6 +87,20 @@
   function chooseNorm(i,choice){normChoices={...normChoices,[i]:normalizationDecision(i,normChoices[i],choice)};}
   /** @param {string} choice */
   function normLabel(choice){return choice==='lower'?t('Inférieur','Lower'):choice==='stable'?t('Égal','Equal'):t('Supérieur','Higher');}
+  let transferChoice = -1;
+  let transferFirst = -1;
+  let transferReady = false;
+  const transferKey = 'airway-incomplete-pair-v1';
+  /** @param {unknown} n */
+  function validTransfer(n){return typeof n==='number' && Number.isInteger(n) && n>=0 && n<=2;}
+  onMount(()=>{
+    try {const v=JSON.parse(localStorage.getItem(transferKey)||'null');if(v&&validTransfer(v.first)&&validTransfer(v.current)){transferFirst=v.first;transferChoice=v.current;}} catch {}
+    transferReady=true;
+  });
+  $: if(transferReady){try{localStorage.setItem(transferKey,JSON.stringify({first:transferFirst,current:transferChoice}));}catch{}}
+  /** @param {number} n */
+  function chooseTransfer(n){if(!validTransfer(n))return;if(transferFirst===-1)transferFirst=n;transferChoice=n;}
+  function resetTransfer(){transferFirst=-1;transferChoice=-1;}
 </script>
 <svelte:head><title>{t('Exercices — Omics Explain','Practice — Omics Explain')}</title></svelte:head>
 <a href={resolve('multiomics/')}>{t('Retour à Omics Explain','Back to Omics Explain')}</a>
@@ -164,7 +178,19 @@
   {#if rankCorrect && rankFirst}<p data-testid="airway-rank-report">{t('Rapport : plan apparié, trois degrés résiduels. Premier choix :','Report: paired design, three residual degrees. First choice:')} {planLabel(rankFirst.plan)}, df = {rankFirst.df} · {t('Choix final :','Final choice:')} {planLabel(rankPlan)}, df = {answer}.</p>{:else}<p>{t('Corrigez le modèle et le calcul avant le rapport.','Correct the model and calculation before receiving the report.')}</p>{/if}
  {/if}
 {/if}
-<details><summary>{t('Transfert : une paire incomplète','Transfer: an incomplete pair')}</summary><p>{t('Scénario fictif : une mesure traitée manque dans une des quatre lignées. Les sept mesures restantes permettent-elles encore d’estimer un effet commun du traitement avec le modèle additif ? Calculez les degrés résiduels avant de lire la correction.','Fictional scenario: one treated measurement is missing from one of the four cell lines. Can the seven remaining measurements still estimate a common treatment effect with the additive model? Calculate residual degrees of freedom before reading the answer.')}</p><details><summary>{t('Correction argumentée','Worked answer')}</summary><p>{t('Oui : trois paires complètes identifient le contraste commun. La matrice conserve un rang de 5 (interception, trois indicatrices de lignée, condition), donc 7 − 5 = 2 degrés résiduels. La lignée incomplète ne fournit pas de contraste intra-lignée. Vérifiez le mécanisme de données manquantes avant toute interprétation ; ce calcul de rang ne garantit ni absence de biais ni puissance suffisante. Aucun résultat DESeq2 n’est calculé ici.','Yes: three complete pairs identify the common contrast. The matrix retains rank 5 (intercept, three cell-line indicators, condition), so 7 − 5 = 2 residual degrees of freedom. The incomplete cell line supplies no within-line contrast. Check the missing-data mechanism before interpretation; rank alone guarantees neither absence of bias nor adequate power. No DESeq2 result is computed here.')}</p></details></details>
+<section id="airway-incomplete-pair">
+<h3>{t('Transfert : une paire incomplète','Transfer: an incomplete pair')}</h3>
+<p>{t('Scénario fictif dérivé du plan Airway : une mesure traitée manque. Sept observations, quatre lignées, trois paires complètes. Quelle conclusion pour le modèle additif ?','Fictional scenario derived from the Airway design: one treated measurement is missing. Seven observations, four cell lines, three complete pairs. What follows for the additive model?')}</p>
+<fieldset disabled={!transferReady}><legend>{t('Votre décision','Your decision')}</legend>
+{#each [t('Effet non estimable','Effect not estimable'),t('Effet estimable, 2 degrés résiduels','Effect estimable, 2 residual degrees of freedom'),t('Effet estimable, 3 degrés résiduels','Effect estimable, 3 residual degrees of freedom')] as label,i}
+<button type="button" aria-pressed={transferChoice===i} onclick={()=>chooseTransfer(i)}>{label}</button>
+{/each}</fieldset>
+{#if transferChoice>=0}
+<p role="status">{transferChoice===0?t('Trois paires complètes suffisent à identifier le contraste commun ; la perte d’une mesure ne supprime pas la colonne condition indépendante.','Three complete pairs identify the common contrast; losing one measurement does not remove the independent condition column.'):transferChoice===2?t('Le rang reste 5, mais le nombre de mesures passe de 8 à 7 : les degrés résiduels diminuent de 3 à 2.','Rank remains 5, but observations decrease from 8 to 7: residual degrees of freedom fall from 3 to 2.'):t('Correct : 7 − 5 = 2. Le contraste commun reste estimable.','Correct: 7 − 5 = 2. The common contrast remains estimable.')}</p>
+<p>{t('La lignée incomplète ne fournit aucun contraste intra-lignée. Vérifiez le mécanisme de données manquantes : le rang ne garantit ni absence de biais ni puissance suffisante. Aucun résultat DESeq2 calculé.','The incomplete cell line supplies no within-line contrast. Check the missing-data mechanism: rank guarantees neither absence of bias nor adequate power. No DESeq2 result computed.')}</p>
+<button type="button" onclick={resetTransfer}>{t('Réinitialiser','Reset')}</button>
+{/if}
+</section>
 <button type="button" data-testid="airway-rank-reset" onclick={resetRank} disabled={!ready}>{t('Réinitialiser','Reset')}</button>
 <p><a href={resolve('multiomics/learn/')}>{t('Revoir les méthodes','Review methods')}</a></p>
 </section>
