@@ -1,0 +1,26 @@
+import {test,expect} from '@playwright/test';
+for(const [width,lang] of [[320,'fr'],[390,'en'],[1280,'fr'],[1280,'en']])test('Airway incomplete pair '+width+' '+lang,async({page})=>{
+ await page.setViewportSize({width:Number(width),height:900});
+ await page.goto('/multiomics/practice/?lang='+lang+'#airway-incomplete-pair');
+ const section=page.locator('#airway-incomplete-pair');
+ const choices=section.locator('fieldset button');
+ await expect(choices).toHaveCount(3);
+ await expect(choices.nth(0)).toBeEnabled();
+ await choices.nth(0).focus();
+ await page.keyboard.press('Enter');
+ await expect(section.getByRole('status')).toContainText(lang==='fr'?'Trois paires':'Three complete pairs');
+ await choices.nth(2).click();
+ await expect(section.getByRole('status')).toContainText(lang==='fr'?'Le rang reste 5':'Rank remains 5');
+ await choices.nth(1).focus();
+ await page.keyboard.press('Space');
+ await expect(section.getByRole('status')).toContainText('7 − 5 = 2');
+ await page.reload();
+ await expect(choices.nth(1)).toHaveAttribute('aria-pressed','true');
+ await expect(section).toContainText(lang==='fr'?'Première réponse: 1':'First answer: 1');
+ expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
+ await section.screenshot({path:'test-results/airway-pilot/transfer-'+lang+'-'+width+'.png',animations:'disabled'});
+ await section.getByRole('button',{name:lang==='fr'?'Réinitialiser':'Reset',exact:true}).click();
+ await page.reload();
+ await expect(section.getByRole('status')).toHaveCount(0);
+ await expect(choices.nth(1)).toHaveAttribute('aria-pressed','false');
+});
