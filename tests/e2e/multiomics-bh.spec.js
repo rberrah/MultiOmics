@@ -1,9 +1,9 @@
 import {test,expect} from '@playwright/test';
 for(const [width,lang] of [[320,'fr'],[390,'en'],[1280,'fr'],[1280,'en']])test('BH recovery and persistence '+width+' '+lang,async({page},info)=>{
- await page.setViewportSize({width,height:900});
+ await page.setViewportSize({width:Number(width),height:900});
  await page.goto('/multiomics/practice/?lang='+lang+'#airway-multiplicity');
  const section=page.locator('#airway-multiplicity');
- const button=n=>section.getByRole('button',{name:String(n),exact:true});
+ const button=/** @param {number} n */ (n)=>section.getByRole('button',{name:String(n),exact:true});
  await expect(button(3)).toBeEnabled();
  await button(3).focus();
  await page.keyboard.press('Enter');
