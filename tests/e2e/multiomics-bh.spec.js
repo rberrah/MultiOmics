@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test';
-for(const [width,lang] of [[320,'fr'],[390,'en'],[1280,'fr'],[1280,'en']])test('BH recovery and persistence '+width+' '+lang,async({page},info)=>{
+for(const [width,lang] of [[320,'fr'],[390,'en'],[1280,'fr'],[1280,'en']])test('BH recovery and persistence '+width+' '+lang,async({page})=>{
  await page.setViewportSize({width:Number(width),height:900});
  await page.goto('/multiomics/practice/?lang='+lang+'#airway-multiplicity');
  const section=page.locator('#airway-multiplicity');
@@ -19,9 +19,9 @@ for(const [width,lang] of [[320,'fr'],[390,'en'],[1280,'fr'],[1280,'en']])test('
  await expect(fig.locator('.norm-bar.adjusted')).toHaveCount(4);
  expect(await fig.locator('.norm-bar.adjusted').evaluateAll(nodes=>nodes.map(el=>Math.round(parseFloat(el.style.width)*100)/100))).toEqual([6.25,12.5,18.75,25]);
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1)).toBeTruthy();
- await fig.scrollIntoViewIfNeeded();
- await info.attach('bh-figure-'+lang+'-'+width,{body:await fig.screenshot({animations:'disabled'}),contentType:'image/png'});
- await info.attach('bh-viewport-'+lang+'-'+width,{body:await page.screenshot({animations:'disabled'}),contentType:'image/png'});
+ await fig.evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+ await page.screenshot({path:'test-results/airway-pilot/bh-viewport-'+lang+'-'+width+'.png',animations:'disabled'});
+ await fig.screenshot({path:'test-results/airway-pilot/bh-figure-'+lang+'-'+width+'.png',animations:'disabled',style:'[data-testid="site-header"] { visibility: hidden !important; }'});
  await section.getByRole('button',{name:lang==='fr'?'Réinitialiser':'Reset',exact:true}).click();
  await expect(section.locator('figure')).toHaveCount(0);
  await page.reload();
