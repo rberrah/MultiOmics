@@ -1,6 +1,6 @@
 <script>
-  import { localizedScientificDescription } from '#lib/components/scientific-copy.js';
   // @ts-nocheck
+  import { localizedScientificDescription } from '#lib/components/scientific-copy.js';
   import FocusedMetabolicNetwork from './FocusedMetabolicNetwork.svelte';
   export let result = null;
   export let language = 'fr';
