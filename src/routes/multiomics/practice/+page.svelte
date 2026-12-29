@@ -14,7 +14,22 @@
   ];
   const bhRows = [0.01,0.03,0.04,0.20].map((p,i)=>({p,threshold:(i+1)*0.05/4}));
   const bhCount = bhRows.reduce((k,row,i)=>row.p<=row.threshold?i+1:k,0);
-  let bhChoice = 0;
+  let bhChoice = -1;
+  let bhFirst = -1;
+  let bhReady = false;
+  const bhKey = 'airway-multiplicity-practice-v1';
+  /** @param {unknown} n */
+  function validBh(n){return typeof n==='number' && Number.isInteger(n) && n>=0 && n<=4;}
+  /** @param {any} v */
+  function restoreBh(v){return v && validBh(v.first) && validBh(v.current) ? {first:v.first,current:v.current} : {first:-1,current:-1};}
+  onMount(()=>{
+    try {const v=restoreBh(JSON.parse(localStorage.getItem(bhKey)||'null'));bhFirst=v.first;bhChoice=v.current;} catch {}
+    bhReady=true;
+  });
+  $: if(bhReady){try{localStorage.setItem(bhKey,JSON.stringify({first:bhFirst,current:bhChoice}));}catch{}}
+  /** @param {number} n */
+  function chooseBh(n){if(!validBh(n))return;if(bhFirst===-1)bhFirst=n;bhChoice=n;}
+  function resetBh(){bhFirst=-1;bhChoice=-1;}
   let rankPlan = '';
   let rankAnswer = '';
   /** @type {{plan:string,df:number}|null} */
@@ -89,11 +104,11 @@
 <h2>{t('Multiplicité et interprétation','Multiplicity and interpretation')}</h2>
 <p>{t('Illustration fictive, pas un résultat Airway. Quatre p-values brutes (sans unité), FDR cible de 5 %. Combien de gènes retenir avec Benjamini–Hochberg ?','Fictional illustration, not an Airway result. Four raw p-values (dimensionless), target FDR 5%. How many genes should Benjamini–Hochberg retain?')}</p>
 <p>0.01 · 0.03 · 0.04 · 0.20</p>
-<fieldset><legend>{t('Votre décision','Your decision')}</legend>
-{#each [1,3,4] as n}<button type="button" aria-pressed={bhChoice===n} onclick={()=>bhChoice=n}>{n}</button>{/each}
+<fieldset disabled={!bhReady}><legend>{t('Votre décision','Your decision')}</legend>
+{#each [0,1,2,3,4] as n}<button type="button" aria-pressed={bhChoice===n} onclick={()=>chooseBh(n)}>{n}</button>{/each}
 </fieldset>
-{#if bhChoice}
-<p role="status">{bhChoice===bhCount?t('Correct : le plus grand rang admissible est 1.','Correct: the largest admissible rank is 1.'):bhChoice===3?t('Trois p-values sont inférieures à 0,05, mais ce seuil brut ignore la multiplicité.','Three p-values are below 0.05, but this raw threshold ignores multiplicity.'):t('Le rang 4 échoue : 0,20 dépasse 0,05.','Rank 4 fails: 0.20 exceeds 0.05.')}</p>
+{#if bhChoice>=0}
+<p role="status">{bhChoice===bhCount?t('Correct : le plus grand rang admissible est 1.','Correct: the largest admissible rank is 1.'):bhChoice===0?t('Le rang 1 satisfait 0,010 ≤ 0,0125 : il faut retenir au moins un gène.','Rank 1 satisfies 0.010 ≤ 0.0125: retain at least one gene.'):bhChoice===2?t('Le rang 2 échoue et aucun rang supérieur ne satisfait son seuil.','Rank 2 fails and no higher rank meets its threshold.'):bhChoice===3?t('Trois p-values sont inférieures à 0,05, mais ce seuil brut ignore la multiplicité.','Three p-values are below 0.05, but this raw threshold ignores multiplicity.'):t('Le rang 4 échoue : 0,20 dépasse 0,05.','Rank 4 fails: 0.20 exceeds 0.05.')}</p>
 <figure class="norm-figure"><figcaption>{t('Comparer chaque p-value ordonnée à son seuil BH ; échelle commune 0–0,20.','Compare each ordered p-value with its BH threshold; common scale 0–0.20.')}</figcaption>
 {#each bhRows as row,i}
 <div class="norm-group"><strong>{t('Rang','Rank')} {i+1}</strong>
@@ -101,7 +116,8 @@
 <div class="norm-row"><span>{t('Seuil BH','BH threshold')}</span><strong>{row.threshold.toFixed(4)}</strong></div><div class="norm-track" aria-hidden="true"><div class="norm-bar adjusted" style:width={row.threshold/0.20*100+'%'}></div></div>
 </div>{/each}</figure>
 <p>{t('Retenir tous les rangs jusqu’au plus grand rang admissible. Un rapport d’expression de quatre ne démontre ni précision ni causalité.','Retain all ranks through the largest admissible rank. A four-fold expression ratio establishes neither precision nor causality.')}</p>
-<button type="button" onclick={()=>bhChoice=0}>{t('Réessayer','Try again')}</button>
+<p>{t('Première réponse','First answer')}: {bhFirst} · {t('Réponse actuelle','Current answer')}: {bhChoice}</p>
+<button type="button" onclick={resetBh}>{t('Réinitialiser','Reset')}</button>
 {/if}
 </section>
 <section id="native-interpretation" class="native-exercises"><h2>{t('Interpréter des résultats natifs Nutrimouse','Interpret native Nutrimouse results')}</h2><p>{t('Rédigez une conclusion avant d’ouvrir les corrections.','Write a conclusion before revealing the worked answers.')}</p><h3>{t('Valeur ajoutée','Added value')}</h3><p>{t('DIABLO, ARN seul et lipides seuls : BER = 5 % sur les mêmes deux séparations. La BER après rupture d’appariement est 10 %. Distinguez performance, valeur ajoutée et validité de l’appariement.','DIABLO, RNA only and lipids only: BER = 5% on the same two splits. BER after broken pairing is 10%. Distinguish performance, added value and pairing validity.')}</p><details><summary>{t('Correction argumentée','Worked interpretation')}</summary><p>{t('La performance est bonne sur ces séparations internes, mais ΔBER = 0 par rapport aux modèles mono-omiques. La hausse après rupture ne prouve pas une synergie : les répétitions réutilisent des animaux et un contrôle négatif ne remplace pas une validation externe.','Performance is good on these internal splits, but ΔBER = 0 against either single-omic model. The increase after broken pairing does not prove synergy: splits reuse mice and a negative control does not replace external validation.')}</p></details><h3>{t('Facteur et preuve biologique','Factor and biological evidence')}</h3><p>{t('MOFA2 : R² partiel maximal génotype = 0,5313 avec appariement et 0,5568 après rupture ; régime = 0,6846 et 0,5032. Que pouvez-vous affirmer ?','MOFA2: maximum partial R² for genotype = 0.5313 with pairing and 0.5568 after breaking it; diet = 0.6846 and 0.5032. What can you conclude?')}</p><details><summary>{t('Correction argumentée','Worked interpretation')}</summary><p>{t('Il existe des associations post-ajustement dans les deux scénarios. Leur persistance malgré un appariement invalide empêche de conclure à une synergie. Il ne s’agit pas du R² de reconstruction des matrices. Vérifier les identifiants, les méthodes de prétraitement et les comparateurs mono-omiques.','Post-fit associations exist in both scenarios. Persistence despite invalid pairing prevents a synergy conclusion. These are not matrix reconstruction R² values. Check identifiers, preprocessing and single-omic comparators.')}</p></details><p><a href={resolve('multiomics/learn/')+'?lang='+$language+'#nutrimouse-native-evidence'}>{t('Revoir les résultats et leurs sources','Review results and sources')}</a></p></section>
