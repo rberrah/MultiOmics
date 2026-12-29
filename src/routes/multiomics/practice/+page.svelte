@@ -92,14 +92,12 @@
   let transferReady = false;
   const transferKey = 'airway-incomplete-pair-v1';
   /** @param {unknown} n */
-  /** @param {unknown} n */
   function validTransfer(n){return typeof n==='number' && Number.isInteger(n) && n>=0 && n<=2;}
   onMount(()=>{
     try {const v=JSON.parse(localStorage.getItem(transferKey)||'null');if(v&&validTransfer(v.first)&&validTransfer(v.current)){transferFirst=v.first;transferChoice=v.current;}} catch {}
     transferReady=true;
   });
   $: if(transferReady){try{localStorage.setItem(transferKey,JSON.stringify({first:transferFirst,current:transferChoice}));}catch{}}
-  /** @param {number} n */
   /** @param {number} n */
   function chooseTransfer(n){if(!validTransfer(n))return;if(transferFirst===-1)transferFirst=n;transferChoice=n;}
   function resetTransfer(){transferFirst=-1;transferChoice=-1;}
@@ -190,6 +188,7 @@
 {#if transferChoice>=0}
 <p role="status">{transferChoice===0?t('Trois paires complètes suffisent à identifier le contraste commun ; la perte d’une mesure ne supprime pas la colonne condition indépendante.','Three complete pairs identify the common contrast; losing one measurement does not remove the independent condition column.'):transferChoice===2?t('Le rang reste 5, mais le nombre de mesures passe de 8 à 7 : les degrés résiduels diminuent de 3 à 2.','Rank remains 5, but observations decrease from 8 to 7: residual degrees of freedom fall from 3 to 2.'):t('Correct : 7 − 5 = 2. Le contraste commun reste estimable.','Correct: 7 − 5 = 2. The common contrast remains estimable.')}</p>
 <p>{t('La lignée incomplète ne fournit aucun contraste intra-lignée. Vérifiez le mécanisme de données manquantes : le rang ne garantit ni absence de biais ni puissance suffisante. Aucun résultat DESeq2 calculé.','The incomplete cell line supplies no within-line contrast. Check the missing-data mechanism: rank guarantees neither absence of bias nor adequate power. No DESeq2 result computed.')}</p>
+<p>{t('Première réponse','First answer')}: {transferFirst+1}</p>
 <button type="button" onclick={resetTransfer}>{t('Réinitialiser','Reset')}</button>
 {/if}
 </section>
