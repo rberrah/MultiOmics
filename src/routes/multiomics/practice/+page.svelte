@@ -12,6 +12,24 @@
     { level:['Intermédiaire','Intermediate'], title:['Amplitude d’effet','Effect size'], prompt:['Exemple simulé : un gène a une expression moyenne normalisée de 20 dans le contrôle et 80 sous traitement. Calculez le log2 du rapport des moyennes (traitement / contrôle).','Simulated example: a gene has mean normalized expression of 20 in control and 80 under treatment. Calculate the log2 ratio of means (treatment / control).'], solution:['log2(80/20) = 2. Cela représente un rapport de quatre, pas une preuve de significativité ni une estimation DESeq2 ajustée.','log2(80/20) = 2. This is a four-fold ratio, not evidence of significance or an adjusted DESeq2 estimate.'] },
     { level:['Avancé','Advanced'], title:['Validation multi-omique','Multi-omics validation'], prompt:['Nutrimouse contient 40 animaux avec deux couches mesurées par animal. Pour un test sur 10 animaux, combien restent pour apprendre la normalisation et sélectionner les variables ? Où placer les deux couches d’un même animal ?','Nutrimouse has 40 animals with two measured layers per animal. With 10 held-out animals, how many remain for fitting scaling and feature selection? Where should both layers of one animal go?'], solution:['30 animaux d’apprentissage. Les deux couches de chaque animal restent dans le même ensemble. Les 10 animaux de test ne participent ni à la sélection ni au prétraitement appris.','30 training animals. Both layers from each animal stay in the same split. The 10 test animals do not contribute to selection or learned preprocessing.'] }
   ];
+  const bhRows = [0.01,0.03,0.04,0.20].map((p,i)=>({p,threshold:(i+1)*0.05/4}));
+  const bhCount = bhRows.reduce((k,row,i)=>row.p<=row.threshold?i+1:k,0);
+  let bhChoice = -1;
+  let bhFirst = -1;
+  let bhReady = false;
+  const bhKey = 'airway-multiplicity-practice-v1';
+  /** @param {unknown} n */
+  function validBh(n){return typeof n==='number' && Number.isInteger(n) && n>=0 && n<=4;}
+  /** @param {any} v */
+  function restoreBh(v){return v && validBh(v.first) && validBh(v.current) ? {first:v.first,current:v.current} : {first:-1,current:-1};}
+  onMount(()=>{
+    try {const v=restoreBh(JSON.parse(localStorage.getItem(bhKey)||'null'));bhFirst=v.first;bhChoice=v.current;} catch {}
+    bhReady=true;
+  });
+  $: if(bhReady){try{localStorage.setItem(bhKey,JSON.stringify({first:bhFirst,current:bhChoice}));}catch{}}
+  /** @param {number} n */
+  function chooseBh(n){if(!validBh(n))return;if(bhFirst===-1)bhFirst=n;bhChoice=n;}
+  function resetBh(){bhFirst=-1;bhChoice=-1;}
   let rankPlan = '';
   let rankAnswer = '';
   /** @type {{plan:string,df:number}|null} */
@@ -82,6 +100,26 @@
     <details><summary>{t('Voir la correction','Reveal worked answer')}</summary><p>{t(exercise.solution[0],exercise.solution[1])}</p></details>
   </section>
 {/each}
+<section class="exercise" id="airway-multiplicity">
+<h2>{t('Multiplicité et interprétation','Multiplicity and interpretation')}</h2>
+<p>{t('Illustration fictive, pas un résultat Airway. Quatre p-values brutes (sans unité), FDR cible de 5 %. Combien de gènes retenir avec Benjamini–Hochberg ?','Fictional illustration, not an Airway result. Four raw p-values (dimensionless), target FDR 5%. How many genes should Benjamini–Hochberg retain?')}</p>
+<p>0.01 · 0.03 · 0.04 · 0.20</p>
+<fieldset disabled={!bhReady}><legend>{t('Votre décision','Your decision')}</legend>
+{#each [0,1,2,3,4] as n}<button type="button" aria-pressed={bhChoice===n} onclick={()=>chooseBh(n)}>{n}</button>{/each}
+</fieldset>
+{#if bhChoice>=0}
+<p role="status">{bhChoice===bhCount?t('Correct : le plus grand rang admissible est 1.','Correct: the largest admissible rank is 1.'):bhChoice===0?t('Le rang 1 satisfait 0,010 ≤ 0,0125 : il faut retenir au moins un gène.','Rank 1 satisfies 0.010 ≤ 0.0125: retain at least one gene.'):bhChoice===2?t('Le rang 2 échoue et aucun rang supérieur ne satisfait son seuil.','Rank 2 fails and no higher rank meets its threshold.'):bhChoice===3?t('Trois p-values sont inférieures à 0,05, mais ce seuil brut ignore la multiplicité.','Three p-values are below 0.05, but this raw threshold ignores multiplicity.'):t('Le rang 4 échoue : 0,20 dépasse 0,05.','Rank 4 fails: 0.20 exceeds 0.05.')}</p>
+<figure class="norm-figure"><figcaption>{t('Comparer chaque p-value ordonnée à son seuil BH ; échelle commune 0–0,20.','Compare each ordered p-value with its BH threshold; common scale 0–0.20.')}</figcaption>
+{#each bhRows as row,i}
+<div class="norm-group"><strong>{t('Rang','Rank')} {i+1}</strong>
+<div class="norm-row"><span>p</span><strong>{row.p.toFixed(4)}</strong></div><div class="norm-track" aria-hidden="true"><div class="norm-bar" style:width={row.p/0.20*100+'%'}></div></div>
+<div class="norm-row"><span>{t('Seuil BH','BH threshold')}</span><strong>{row.threshold.toFixed(4)}</strong></div><div class="norm-track" aria-hidden="true"><div class="norm-bar adjusted" style:width={row.threshold/0.20*100+'%'}></div></div>
+</div>{/each}</figure>
+<p>{t('Retenir tous les rangs jusqu’au plus grand rang admissible. Un rapport d’expression de quatre ne démontre ni précision ni causalité.','Retain all ranks through the largest admissible rank. A four-fold expression ratio establishes neither precision nor causality.')}</p>
+<p>{t('Première réponse','First answer')}: {bhFirst} · {t('Réponse actuelle','Current answer')}: {bhChoice}</p>
+<button type="button" onclick={resetBh}>{t('Réinitialiser','Reset')}</button>
+{/if}
+</section>
 <section id="native-interpretation" class="native-exercises"><h2>{t('Interpréter des résultats natifs Nutrimouse','Interpret native Nutrimouse results')}</h2><p>{t('Rédigez une conclusion avant d’ouvrir les corrections.','Write a conclusion before revealing the worked answers.')}</p><h3>{t('Valeur ajoutée','Added value')}</h3><p>{t('DIABLO, ARN seul et lipides seuls : BER = 5 % sur les mêmes deux séparations. La BER après rupture d’appariement est 10 %. Distinguez performance, valeur ajoutée et validité de l’appariement.','DIABLO, RNA only and lipids only: BER = 5% on the same two splits. BER after broken pairing is 10%. Distinguish performance, added value and pairing validity.')}</p><details><summary>{t('Correction argumentée','Worked interpretation')}</summary><p>{t('La performance est bonne sur ces séparations internes, mais ΔBER = 0 par rapport aux modèles mono-omiques. La hausse après rupture ne prouve pas une synergie : les répétitions réutilisent des animaux et un contrôle négatif ne remplace pas une validation externe.','Performance is good on these internal splits, but ΔBER = 0 against either single-omic model. The increase after broken pairing does not prove synergy: splits reuse mice and a negative control does not replace external validation.')}</p></details><h3>{t('Facteur et preuve biologique','Factor and biological evidence')}</h3><p>{t('MOFA2 : R² partiel maximal génotype = 0,5313 avec appariement et 0,5568 après rupture ; régime = 0,6846 et 0,5032. Que pouvez-vous affirmer ?','MOFA2: maximum partial R² for genotype = 0.5313 with pairing and 0.5568 after breaking it; diet = 0.6846 and 0.5032. What can you conclude?')}</p><details><summary>{t('Correction argumentée','Worked interpretation')}</summary><p>{t('Il existe des associations post-ajustement dans les deux scénarios. Leur persistance malgré un appariement invalide empêche de conclure à une synergie. Il ne s’agit pas du R² de reconstruction des matrices. Vérifier les identifiants, les méthodes de prétraitement et les comparateurs mono-omiques.','Post-fit associations exist in both scenarios. Persistence despite invalid pairing prevents a synergy conclusion. These are not matrix reconstruction R² values. Check identifiers, preprocessing and single-omic comparators.')}</p></details><p><a href={resolve('multiomics/learn/')+'?lang='+$language+'#nutrimouse-native-evidence'}>{t('Revoir les résultats et leurs sources','Review results and sources')}</a></p></section>
 <section class="exercise" id="airway-design-rank">
 <h2>{t('Airway : rang du plan','Airway: design rank')}</h2>
@@ -173,4 +211,5 @@
   .rank-design{margin:1rem 0;max-width:100%;min-width:0}.rank-design table{width:100%;border-collapse:collapse;table-layout:fixed;font-size:clamp(.72rem,2.4vw,.95rem)}.rank-design th,.rank-design td{padding:.2rem .08rem;text-align:center;border:1px solid var(--border-strong);font-variant-numeric:tabular-nums}.rank-design th:first-child{width:3.1rem}.rank-design td.active{background:#0e7490;color:#fff;font-weight:700}.rank-legend{font-size:.88rem}.rank-equation{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto minmax(0,1fr);gap:.25rem;align-items:center;text-align:center;margin:1rem 0}.rank-equation div{min-width:0;border:1px solid var(--border-strong);border-radius:.3rem;padding:.3rem .1rem}.rank-equation strong,.rank-equation span{display:block}.rank-equation strong{font-size:1.35rem}.rank-equation span{font-size:.75rem;overflow-wrap:break-word}
   summary{cursor:pointer;min-height:44px;display:list-item;padding:.6rem 0}
 #airway-normalization{scroll-margin-top:100px}#airway-normalization fieldset{min-width:0;margin:1rem 0}#airway-normalization fieldset button{min-height:44px;margin:.2rem .25rem .2rem 0}.norm-figure{margin:1rem 0;border:1px solid var(--border-strong);border-radius:.4rem;padding:.75rem;min-width:0}.norm-figure figcaption{font-weight:600}.norm-scale{font-size:.875rem}.norm-group{margin:.75rem 0;padding:.6rem 0;border-top:1px solid var(--border-strong)}.norm-row{display:flex;justify-content:space-between;gap:.5rem;font-variant-numeric:tabular-nums}.norm-track{height:.8rem;border:1px solid var(--border-strong);margin:.2rem 0 .6rem}.norm-bar{height:100%;background:#0e7490}.norm-bar.adjusted{background:#a54c20}.norm-difference{margin:.4rem 0 0}
+#airway-multiplicity fieldset{min-width:0}#airway-multiplicity button{min-height:44px;min-width:44px;margin:.2rem}
 </style>
