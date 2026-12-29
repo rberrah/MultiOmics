@@ -331,7 +331,7 @@
             <div><dt>{t('Statut inférentiel','Inferential status')}</dt><dd><code>{r.inferenceStatus || '—'}</code></dd></div>
             <div><dt>{t('Référence R','R reference')}</dt><dd><code>{r.referenceMethodRequired || '—'}</code></dd></div>
           </dl>
-          <p class="note">{r.inferencePolicy}</p>
+          <p class="note">{localizedScientificDescription(r.inferencePolicy, $language)}</p>
           <p class="note">{localizedScientificDescription(r.selectionRule, $language)}</p>
         </article>
       {/each}

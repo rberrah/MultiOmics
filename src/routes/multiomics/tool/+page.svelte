@@ -4276,7 +4276,7 @@ Rscript multiomics-engine/run_backend.R</code></pre>
               {#if result.replicateGroups?.length}<span>{result.replicateGroups.length} technical-replicate group(s) averaged on the transformed scale</span>{/if}
                 </div>
                 <p class="selection-rule">{localizedScientificDescription(result.selectionRule, $language)}</p>
-            {#if result.inferencePolicy}<p class="selection-rule"><strong>Inference:</strong> {result.inferencePolicy}</p>{/if}
+            {#if result.inferencePolicy}<p class="selection-rule"><strong>{t('Inférence :', 'Inference:')}</strong> {localizedScientificDescription(result.inferencePolicy, $language)}</p>{/if}
             {@const displayedRows = (result.numericalProvenance === 'exact_native_r_reference_table' ? result.selected : result.rows).slice(0, 10)}
             {@const showApproxInference = hasApproximateInference(displayedRows)}
             <div class="feature-table" class:with-approx={showApproxInference} data-testid="multiomics-feature-inference">

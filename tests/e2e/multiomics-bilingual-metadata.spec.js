@@ -42,12 +42,16 @@ test('scientific explanations, visual captions and reference scopes switch witho
   await expect(methods).toContainText('Effet exploratoire GLS itératif à intercept aléatoire UNIQUEMENT');
   await expect(methods).toContainText('Variables d’interaction longitudinale les mieux classées');
   const codes=await methods.locator('code').allTextContents();
+  expect(codes.length).toBeGreaterThan(0);
+  await expect(methods).not.toContainText('Exploratory iterative random-intercept GLS effect ONLY');
   const boundary=page.locator('details.interpretation-boundary');
-  await boundary.locator('summary').click();
+  await expect(boundary).toBeVisible({timeout:10000});
+  await boundary.locator('summary').click({timeout:10000});
   await expect(boundary).toContainText('Aucun flux métabolique n’est estimé');
   await toggle.getByRole('button',{name:'EN',exact:true}).click();
   await expect(methods).toContainText('Exploratory iterative random-intercept GLS effect ONLY');
   await expect(methods).toContainText('top ranked longitudinal interaction features');
+  await expect(methods).not.toContainText('Effet exploratoire GLS itératif');
   await expect(boundary).toContainText('No metabolic flux is estimated');
   expect(await methods.locator('code').allTextContents()).toEqual(codes);
   await toggle.getByRole('button',{name:'FR',exact:true}).click();
@@ -59,7 +63,8 @@ test('scientific explanations, visual captions and reference scopes switch witho
   await expect(page.locator('.references')).toContainText('Pathway provenance and mappings');
   await page.goto('/multiomics/tool/?lang=fr');
   const validated=page.locator('details.aliases').filter({hasText:'Suite de validation publique du moteur déterministe'});
-  await validated.locator('summary').click();
+  await expect(validated).toBeVisible({timeout:10000});
+  await validated.locator('summary').click({timeout:10000});
   await expect(validated).toContainText('60 sujets dans l’union des couches');
   await toggle.getByRole('button',{name:'EN',exact:true}).click();
   await expect(page.locator('details.aliases').filter({hasText:'Public validation suite used to test the deterministic engine'})).toContainText('60 subjects across the union of layers');
