@@ -187,6 +187,7 @@ test('Airway interpretation is independently accessible and mobile',async({page}
   await page.setViewportSize({width:320,height:720});
   await page.goto('/multiomics/game/?lang=en');
   await page.getByRole('button',{name:'Interpret results',exact:true}).click();
+  await expect(page).toHaveURL(/case=review/);
   await expect(page.getByTestId('airway-stage')).toHaveText('Analysis and results');
   await page.getByTestId('airway-plan-effect').selectOption({label:'2'});
   await page.getByRole('button',{name:'Fewer genes or the same',exact:true}).click();
@@ -215,7 +216,9 @@ test('Airway interpretation is independently accessible and mobile',async({page}
   await marker.screenshot({path:'test-results/airway-pilot/320-fr-marker-transfer.png',animations:'disabled'});
   await openLanguageMenu();
   await page.getByTestId('language-toggle').getByRole('button',{name:'EN',exact:true}).click();
+  await expect(page).toHaveURL(/case=review/);
   await page.reload();
+  await expect(page.getByRole('button',{name:'Interpret results',exact:true})).toHaveAttribute('aria-pressed','true');
   await expect(marker.getByTestId('airway-marker-exclude')).toHaveAttribute('aria-pressed','true');
   await expect(marker.getByTestId('airway-marker-feedback')).toContainText('Correct: both conditions');
   await page.getByTestId('airway-next').click();
@@ -230,6 +233,24 @@ test('Airway interpretation is independently accessible and mobile',async({page}
   expect(await page.evaluate(()=>document.documentElement.scrollWidth-document.documentElement.clientWidth)).toBeLessThanOrEqual(2);
 });
 
+for(const lang of ['fr','en'])test('Airway BH practice transfers into the independent Game '+lang,async({page})=>{
+  await page.goto('/multiomics/practice/?lang='+lang+'#airway-multiplicity');
+  const section=page.locator('#airway-multiplicity'),link=section.getByTestId('airway-bh-game-transfer');
+  await expect(link).toHaveCount(0);
+  await section.getByRole('button',{name:'3',exact:true}).click();
+  await expect(link).toHaveCount(0);
+  await section.getByRole('button',{name:'1',exact:true}).click();
+  await expect(link).toBeVisible();
+  await link.click();
+  await expect(page).toHaveURL(/case=review/);
+  await expect(page.getByTestId('airway-stage')).toHaveText(lang==='fr'?'Analyse et résultats':'Analysis and results');
+  await page.getByRole('button',{name:lang==='fr'?'Étude Airway complète':'Full Airway study',exact:true}).click();
+  await expect(page).not.toHaveURL(/case=review/);
+  await expect(page.getByTestId('airway-stage')).toHaveText(lang==='fr'?'Question et plan':'Question and design');
+  await page.getByRole('button',{name:lang==='fr'?'Interpréter les résultats':'Interpret results',exact:true}).click();
+  await page.reload();
+  await expect(page.getByTestId('airway-stage')).toHaveText(lang==='fr'?'Analyse et résultats':'Analysis and results');
+});
 test('Nutrimouse connects measured pairs, frozen fit and held-out report',async({page})=>{
  await page.goto('/multiomics/game/?lang=en');
  await page.getByRole('button',{name:'Full Nutrimouse study'}).click();
