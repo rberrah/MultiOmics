@@ -202,10 +202,18 @@ test('Airway interpretation is independently accessible and mobile',async({page}
   await expect(marker.getByTestId('airway-marker-feedback')).toContainText('Correct: both conditions');
   await expect(marker.getByTestId('airway-marker-compare')).toContainText('2.63');
   await expect(marker.getByTestId('airway-marker-feedback')).toContainText('not calculated here');
+  const menu=page.getByTestId('nav-toggle');
+  const openLanguageMenu=async()=>{
+    await expect(menu).toBeVisible();
+    if(await menu.getAttribute('aria-expanded')!=='true') await menu.click();
+    await expect(page.getByTestId('language-toggle')).toBeVisible();
+  };
+  await openLanguageMenu();
   await page.getByTestId('language-toggle').getByRole('button',{name:'FR',exact:true}).click();
   await expect(marker.getByTestId('airway-marker-feedback')).toContainText('Exact : les deux conditions');
   await expect(marker.getByTestId('airway-marker-compare')).toContainText('2,63');
   await marker.screenshot({path:'test-results/airway-pilot/320-fr-marker-transfer.png',animations:'disabled'});
+  await openLanguageMenu();
   await page.getByTestId('language-toggle').getByRole('button',{name:'EN',exact:true}).click();
   await page.reload();
   await expect(marker.getByTestId('airway-marker-exclude')).toHaveAttribute('aria-pressed','true');
