@@ -8,6 +8,7 @@
   import GameBatchLab from '#lib/components/GameBatchLab.svelte';
   export let review=false;
   let estimand='';
+  /** @type {''|'keep'|'exclude'|'refit'} */ let markerChoice='';
   let transfer=emptyInteraction();
   let functional=emptyFunction();
   const functionData=functionalWitness();
@@ -39,9 +40,10 @@
   $: qcCorrect=correctQcChoice(state.hypothesis,state.qcChoice);
   onMount(()=>{
     try{state=restore(JSON.parse(localStorage.getItem('mo-airway-case-v3-'+(review?'review':'full'))||'null'),review);}catch{state=defaults(review);}
-    q=state.q;effect=state.effect;try{const saved=localStorage.getItem('mo-airway-estimand-'+(review?'review':'full'));estimand=state.step>=4&&['common','interaction','equal'].includes(saved??'')?(saved??''):'';}catch{estimand='';}try{transfer=state.step>=4?restoreInteraction(JSON.parse(localStorage.getItem('mo-airway-interaction-'+(review?'review':'full'))||'null')):emptyInteraction();}catch{transfer=emptyInteraction();}try{functional=state.step>=4?restoreFunction(JSON.parse(localStorage.getItem('mo-airway-function-'+(review?'review':'full'))||'null')):emptyFunction();}catch{functional=emptyFunction();}if(state.step===5&&(estimand!=='common'||!interactionReady(transfer)||!functionReady(functional)))state={...state,step:4,conclusion:''};ready=true;
+    q=state.q;effect=state.effect;try{const m=localStorage.getItem('mo-airway-marker-choice-'+(review?'review':'full'));if(m==='keep'||m==='exclude'||m==='refit')markerChoice=m;}catch{/* optional local progress */}try{const saved=localStorage.getItem('mo-airway-estimand-'+(review?'review':'full'));estimand=state.step>=4&&['common','interaction','equal'].includes(saved??'')?(saved??''):'';}catch{estimand='';}try{transfer=state.step>=4?restoreInteraction(JSON.parse(localStorage.getItem('mo-airway-interaction-'+(review?'review':'full'))||'null')):emptyInteraction();}catch{transfer=emptyInteraction();}try{functional=state.step>=4?restoreFunction(JSON.parse(localStorage.getItem('mo-airway-function-'+(review?'review':'full'))||'null')):emptyFunction();}catch{functional=emptyFunction();}if(state.step===5&&(estimand!=='common'||!interactionReady(transfer)||!functionReady(functional)))state={...state,step:4,conclusion:''};ready=true;
   });
   $: if(ready){persist(state,q,effect,review);try{localStorage.setItem('mo-airway-estimand-'+(review?'review':'full'),estimand);localStorage.setItem('mo-airway-interaction-'+(review?'review':'full'),JSON.stringify(transfer));localStorage.setItem('mo-airway-function-'+(review?'review':'full'),JSON.stringify(functional));}catch{/* optional local progress */}}
+  $: if(ready){try{localStorage.setItem('mo-airway-marker-choice-'+(review?'review':'full'),markerChoice);}catch{/* optional local progress */}}
   /** @param {ReturnType<typeof defaults>} s @param {number} qi @param {number} ei @param {boolean} mode */
   function persist(s,qi,ei,mode){try{localStorage.setItem('mo-airway-case-v3-'+(mode?'review':'full'),JSON.stringify({...s,q:qi,effect:ei}));}catch{/* optional local progress */}}
   async function focusStage(){
@@ -61,7 +63,7 @@
   function decideFunction(key,value){functional=chooseFunction(functional,key,value);state={...state,conclusion:''};}
   function next(){if(!allowed)return;const old=state.step;state=advance({...state,q,effect});if(old!==state.step)void focusStage();}
   function back(){if(state.step<=4){estimand='';transfer=emptyInteraction();functional=emptyFunction();state={...state,conclusion:''};}state={...state,step:Math.max(review?3:0,state.step-1)};void focusStage();}
-  function reset(){estimand='';transfer=emptyInteraction();functional=emptyFunction();state=defaults(review);q=state.q;effect=state.effect;batchPrediction='';showBatch=false;showRegister=false;checked=false;void focusStage();}
+  function reset(){markerChoice='';estimand='';transfer=emptyInteraction();functional=emptyFunction();state=defaults(review);q=state.q;effect=state.effect;batchPrediction='';showBatch=false;showRegister=false;checked=false;void focusStage();}
   /** @param {number} row @param {number} sample */
   function assign(row,sample){const mapping=swapAssignment(state.mapping,row,sample);state={...state,mapping,aligned:matches(mapping)===4,verified:false,qcChoice:'',locked:false,method:'',prediction:'',followup:'',conclusion:''};checked=false;}
   function verify(){checked=true;state={...state,verified:matches(state.mapping)===4};}
@@ -159,6 +161,25 @@
       <p class="result-line" data-testid="airway-locked-count">{t('Règle figée :','Locked rule:')} q ≤ {fmt.format(summary.q)} · |log2FC| ≥ {fmt.format(summary.effect)} · <strong>{fmt.format(summary.count)}</strong> {t('gènes.','genes.')}</p>
       <p>{t('Explorez maintenant d’autres seuils dans le volcano. Les modifications exploratoires ne changent pas votre règle figée ni le rapport.','Now explore other thresholds in the volcano. Exploratory changes do not alter your locked rule or report.')}</p>
       <div class="volcano-workspace"><AirwayVolcano qIndex={q} effectIndex={effect}/></div>
+      <section class="batch-investigation" data-testid="airway-marker-transfer">
+        <h4>{t('Un gène significatif peut-il être exclu ?','Can a significant gene be excluded?')}</h4>
+        <p>{t('CRISPLD2 :','CRISPLD2:')} |log2FC| = {fmt.format(Math.abs(volcano.marker.log2FC))}, q = 2.05 × 10⁻⁴⁵. {t('Gardons le modèle et q ≤ 0,01, mais imaginons un seuil |log2FC| ≥ 3 (hors de la grille du volcano). Que devient ce gène ?','Keep the fitted model and q ≤ 0.01, but imagine a threshold |log2FC| ≥ 3 (outside the volcano grid). What happens to this gene?')}</p>
+        <div class="choices" role="group" aria-label={t('Prédiction pour CRISPLD2','Prediction for CRISPLD2')}>
+          <button type="button" data-testid="airway-marker-keep" aria-pressed={markerChoice==='keep'} onclick={()=>markerChoice='keep'}>{t('Il reste retenu car q est très faible','It remains selected because q is very small')}</button>
+          <button type="button" data-testid="airway-marker-exclude" aria-pressed={markerChoice==='exclude'} onclick={()=>markerChoice='exclude'}>{t('Il est exclu, son effet estimé reste identique','It is excluded, its fitted effect stays the same')}</button>
+          <button type="button" data-testid="airway-marker-refit" aria-pressed={markerChoice==='refit'} onclick={()=>markerChoice='refit'}>{t('Son effet est réestimé à zéro','Its effect is refitted to zero')}</button>
+        </div>
+        {#if markerChoice}
+          <div class="marker-compare" data-testid="airway-marker-compare">
+            <div class="marker-row"><span>{t('Effet observé','Observed effect')}</span><strong>{fmt.format(Math.abs(volcano.marker.log2FC))}</strong></div>
+            <div class="marker-track"><span style:width={100*Math.abs(volcano.marker.log2FC)/3+'%'}></span></div>
+            <div class="marker-row"><span>{t('Seuil hypothétique','Hypothetical threshold')}</span><strong>3</strong></div>
+            <div class="marker-track"><span style:width="100%"></span></div>
+            <div class="marker-row"><span>0</span><span>3 |log2FC|</span></div>
+          </div>
+          <p role="status" data-testid="airway-marker-feedback">{markerChoice==='exclude'?t('Exact : les deux conditions doivent être satisfaites.','Correct: both conditions must be met.'):markerChoice==='keep'?t('À revoir : un q très faible ne dispense pas de satisfaire le seuil d’amplitude.','Revise: a small q does not waive the effect-size threshold.'):t('À revoir : changer un filtre ne réajuste pas le modèle.','Revise: changing a filter does not refit the model.')} {t('L’effet observé est inférieur à 3 : le gène serait exclu, sans changement de son estimation ou de q. Le nombre total de gènes à ce seuil n’est pas calculé ici.','The observed effect is below 3: the gene would be excluded, without changing its estimate or q. The total number of genes at this threshold is not calculated here.')}</p>
+        {/if}
+      </section>
     {/if}
   {:else if state.step===4}
     <section class="batch-investigation" data-testid="airway-estimand">
@@ -240,6 +261,7 @@
     <p data-testid="airway-function-report">{t('Validation fonctionnelle fictive (X, distinct d’Airway) : effets −40, −10, −38 ; atténuation +30, sauvetage presque complet, réponse résiduelle. Contribution compatible, pas mécanisme exclusif ni preuve clinique.','Fictional functional validation (X, separate from Airway): effects −40, −10, −38; attenuation +30, near-complete rescue, residual response. Compatible contribution, not an exclusive mechanism or clinical evidence.')} {t('Premiers choix : ','First choices: ')}{t(protocolChoices.find(o=>o[0]===functional.firstProtocol)?.[1]??'',protocolChoices.find(o=>o[0]===functional.firstProtocol)?.[2]??'')} · {t(contrastChoices.find(o=>o[0]===functional.firstContrast)?.[1]??'',contrastChoices.find(o=>o[0]===functional.firstContrast)?.[2]??'')} · {t(interpretationChoices.find(o=>o[0]===functional.firstInterpretation)?.[1]??'',interpretationChoices.find(o=>o[0]===functional.firstInterpretation)?.[2]??'')}. {t('Conclusion retenue : contribution conditionnelle.','Final conclusion: conditional contribution.')}</p>
 <p>{t('Contraste apparié ~ cell + dex, quatre unités biologiques, huit mesures.','Paired contrast ~ cell + dex, four biological units, eight assays.')}</p>
     <p>q BH ≤ {fmt.format(summary.q)} · |log2FC| ≥ {fmt.format(summary.effect)} · <strong data-testid="airway-report-count">{fmt.format(summary.count)}</strong> / 17 199 {t('gènes retenus','genes retained')}.</p>
+    <p data-testid="airway-marker-selection" role="status">{summary.markerPass?t('CRISPLD2 satisfait votre règle de sélection.','CRISPLD2 meets your selection rule.'):t('CRISPLD2 ne satisfait pas votre règle de sélection : son effet estimé reste inchangé, mais il ne doit pas être présenté comme un gène retenu.','CRISPLD2 does not meet your selection rule: its fitted effect is unchanged, but it must not be reported as a selected gene.')}</p>
     <p>CRISPLD2 : log2FC = {fmt.format(volcano.marker.log2FC)} · q = 2.05 × 10⁻⁴⁵ · {t('rapport estimé','fitted ratio')} ≈ {fmt.format(summary.fold)}.</p>
     {#if state.hypothesis}<p data-testid="airway-followup-report">{t('Hypothèse initiale : ','Initial hypothesis: ')}<strong>{t(hypotheses.find(h=>h[0]===state.hypothesis)?.[1]??'',hypotheses.find(h=>h[0]===state.hypothesis)?.[2]??'')}</strong> · {t('Expérience proposée, non réalisée : ','Proposed experiment, not performed: ')}{t(followups.find(h=>h[0]===state.followup)?.[1]??'',followups.find(h=>h[0]===state.followup)?.[2]??'')}</p>{/if}
     {#if state.hypothesis}<p data-testid="airway-qc-report">{t('Constat QC vérifié :','Verified QC finding:')} {state.hypothesis==='drug'?positive+'/4 '+t('log-rapports bruts positifs (descriptif).','positive raw log-ratios (descriptive).'):state.hypothesis==='cell'?t('Étendue des log-rapports : ','Log-ratio range: ')+fmt.format(range)+t(' ; pas de test d’interaction.','; not an interaction test.'):t('Registre : 4/4 correspondances ; normalisation non vérifiée.','Record: 4/4 matches; normalization not verified.')}</p>{/if}
@@ -309,4 +331,5 @@
  [data-testid="airway-interaction-transfer"] th,[data-testid="airway-interaction-transfer"] td,[data-testid="airway-functional-transfer"] th,[data-testid="airway-functional-transfer"] td{padding:.35rem .25rem;overflow-wrap:normal;word-break:normal}
  [data-testid="airway-interaction-transfer"] thead th,[data-testid="airway-functional-transfer"] thead th{font-size:.875rem;white-space:nowrap}
 }
+.marker-compare{display:grid;gap:.4rem;padding:.65rem;border:1px solid var(--border-strong);border-radius:.4rem;min-width:0}.marker-row{display:flex;justify-content:space-between;gap:.5rem;flex-wrap:wrap;font-size:.9rem}.marker-track{height:.8rem;border:1px solid currentColor;border-radius:.2rem;overflow:hidden}.marker-track span{height:100%;display:block;background:currentColor}.marker-track:nth-of-type(4) span{opacity:.55}
 </style>
