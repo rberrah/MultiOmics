@@ -375,7 +375,14 @@ for(const [width,lang,theme] of airwayEvidenceConfigs){
   await expect(discordance.getByTestId('airway-discordance-revision')).toContainText(lang==='fr'?'oui':'yes');
   await expect(report.getByTestId('airway-synthesis-pending')).toHaveCount(0);
   await screenshot('09b-discordance-corrected');
-  await report.locator('details summary').click();
+  const simulations=report.locator('details summary').filter({hasText:lang==='fr'?'Revoir les calculs et choix des deux simulations':'Review calculations and choices from both simulations'});
+  await expect(simulations).toHaveCount(1);
+  await expect(simulations.locator('..')).not.toHaveAttribute('open','');
+  await simulations.focus();await simulations.press('Enter');
+  await expect(simulations.locator('..')).toHaveAttribute('open','');
+  await simulations.press('Enter');
+  await expect(simulations.locator('..')).not.toHaveAttribute('open','');
+  await report.locator('details summary').filter({hasText:lang==='fr'?'Comparer avec les éléments de référence':'Compare with reference interpretation'}).click();
   await expect(report).toContainText(lang==='fr'?'Rédigez d’abord':'Draft your interpretation first');
   await expect(rubric).toHaveCount(0);
   const draft=lang==='fr'?'Expression de CRISPLD2, pas de preuve clinique.':'CRISPLD2 expression, no clinical proof.';
@@ -387,7 +394,7 @@ for(const [width,lang,theme] of airwayEvidenceConfigs){
   await page.screenshot({path:`test-results/airway-pilot/${width}-${lang}-${theme}-viewport-rubric.png`});
   await page.reload();await expect(report.locator('textarea')).toHaveValue(draft);
   await expect(discordance.getByTestId('airway-discordance-revision')).toContainText(lang==='fr'?'oui':'yes');
-  await report.locator('details summary').click();await expect(rubric).toBeVisible();
+  await report.locator('details summary').filter({hasText:lang==='fr'?'Comparer avec les éléments de référence':'Compare with reference interpretation'}).click();await expect(rubric).toBeVisible();
   await report.locator('textarea').fill('');await expect(rubric).toHaveCount(0);
   await navigate(page.getByTestId('airway-back'));
   await advance();
