@@ -337,8 +337,9 @@
 .case :global(.batch-lab){padding:.6rem;gap:.5rem}
 .actions{gap:.4rem}
 @media(max-width:600px){
- .map li{justify-content:center;align-items:center;font-size:.85rem;padding:.35rem}
- .stage-label{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+ .map{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .map li{align-items:flex-start;font-size:.85rem;padding:.35rem}
+ .map li .stage-label{min-width:0;overflow-wrap:anywhere}
  .pair-grid{grid-template-columns:minmax(0,1fr)}
  .pair-values{grid-template-columns:minmax(0,.7fr) minmax(0,1.3fr);align-items:end}
  .pair-values span{font-size:.9rem}
